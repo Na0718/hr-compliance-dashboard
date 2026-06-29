@@ -1,0 +1,9 @@
+node_modules/
+.workbuddy/
+*.log
+.DS_Store
+deploy/node_modules/
+deploy/data.json
+deploy/*.log
+__pycache__/
+*.pyc

@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR 合规项目跟进看板 · 在线协作</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #1a1a2e; font-size: 13px; }
+
+  .header { background: linear-gradient(135deg, #1a237e 0%, #283593 60%, #3949ab 100%); color: #fff; padding: 20px 32px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 12px rgba(26,35,126,.35); }
+  .header-left h1 { font-size: 20px; font-weight: 700; letter-spacing: .5px; }
+  .header-left p { font-size: 11px; opacity: .75; margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .badge-date { background: rgba(255,255,255,.18); border-radius: 20px; padding: 4px 14px; font-size: 11px; }
+  .btn-export { background: #fff; color: #1a237e; border: none; border-radius: 20px; padding: 6px 16px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .btn-export:hover { background: #e8eaf6; }
+
+  .summary-bar { display: flex; gap: 12px; padding: 18px 32px 0; flex-wrap: wrap; }
+  .s-card { background: #fff; border-radius: 10px; padding: 14px 20px; flex: 1; min-width: 140px; box-shadow: 0 1px 6px rgba(0,0,0,.07); display: flex; flex-direction: column; gap: 4px; }
+  .s-card .label { font-size: 11px; color: #777; }
+  .s-card .num { font-size: 26px; font-weight: 700; }
+  .s-card.total .num { color: #3949ab; }
+  .s-card.done .num { color: #2e7d32; }
+  .s-card.wip .num { color: #e65100; }
+  .s-card.pending .num { color: #9e9e9e; }
+  .s-card.blocked .num { color: #c62828; }
+
+  .tabs { display: flex; gap: 0; padding: 18px 32px 0; }
+  .tab { padding: 10px 22px; border-radius: 10px 10px 0 0; cursor: pointer; font-size: 13px; font-weight: 500; background: #dde1f0; color: #555; border: 1.5px solid transparent; border-bottom: none; transition: all .2s; }
+  .tab.active { background: #fff; color: #1a237e; font-weight: 700; border-color: #c5cae9; border-bottom: 2px solid #fff; }
+  .tab:hover:not(.active) { background: #c5cae9; }
+
+  .content { background: #fff; margin: 0 32px 28px; border-radius: 0 10px 10px 10px; box-shadow: 0 2px 12px rgba(0,0,0,.07); padding: 20px 24px; border: 1.5px solid #c5cae9; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .filter-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .filter-label { font-size: 11px; color: #999; font-weight: 600; white-space: nowrap; min-width: 36px; }
+  .toolbar input[type=text] { border: 1.5px solid #c5cae9; border-radius: 8px; padding: 6px 12px; font-size: 12px; width: 200px; outline: none; }
+  .toolbar input[type=text]:focus, .filter-row input[type=text]:focus { border-color: #3949ab; }
+  .filter-btn { padding: 4px 12px; border-radius: 20px; border: 1.5px solid #c5cae9; background: #f5f6ff; font-size: 11px; cursor: pointer; transition: all .15s; white-space: nowrap; }
+  .filter-btn.on { background: #3949ab; color: #fff; border-color: #3949ab; }
+  .filter-btn:hover { border-color: #3949ab; }
+  .filter-sel { border: 1.5px solid #c5cae9; border-radius: 6px; padding: 3px 6px; font-size: 11px; font-family: inherit; background: #fff; color: #333; cursor: pointer; min-width: 100px; height: 28px; }
+  .filter-sel:focus { outline: none; border-color: #3949ab; }
+  .spacer { flex: 1; }
+  .btn-add { background: #3949ab; color: #fff; border: none; border-radius: 8px; padding: 6px 16px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .btn-add:hover { background: #283593; }
+  .btn-submit { background: #e65100; color: #fff; border: none; border-radius: 8px; padding: 6px 16px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+  .btn-submit:hover { background: #bf360c; }
+  .btn-submit.submitted { background: #2e7d32; }
+
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #e8eaf6; color: #3949ab; font-weight: 600; font-size: 11px; text-align: left; padding: 8px 10px; white-space: nowrap; border-bottom: 2px solid #c5cae9; position: sticky; top: 0; z-index: 2; }
+  td { padding: 8px 10px; border-bottom: 1px solid #f0f2f5; vertical-align: top; }
+  tr:hover td { background: #f5f6ff; }
+  tr.highlight-row td { background: #fff8e1; }
+  tr.updated-row td { background: #e8f5e9; }
+  tr.updated-row:hover td { background: #c8e6c9; }
+
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pill-done { background: #e8f5e9; color: #2e7d32; }
+  .pill-wip { background: #fff3e0; color: #e65100; }
+  .pill-pending { background: #ffebee; color: #c62828; }
+  .pill-blocked { background: #ffebee; color: #c62828; }
+
+  .pri { display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: 700; }
+  .pri-high { background: #ffcdd2; color: #b71c1c; }
+  .pri-mid { background: #ffe0b2; color: #bf360c; }
+  .pri-low { background: #f0f4c3; color: #558b2f; }
+
+  select.inline-sel { border: 1.5px solid #c5cae9; border-radius: 6px; font-size: 12px; padding: 2px 6px; background: #fff; }
+  .prog-wrap { background: #e8eaf6; border-radius: 8px; height: 8px; overflow: hidden; min-width: 80px; }
+  .prog-fill { height: 100%; border-radius: 8px; transition: width .4s; }
+
+  .week-input { width: 100%; font-size: 12px; border: 1.5px solid #c5cae9; border-radius: 6px; padding: 4px 8px; font-family: inherit; resize: none; background: #fafafa; }
+  .week-input:focus { outline: none; border-color: #3949ab; background: #fff; }
+  .week-input.dirty { border-color: #ff9800; background: #fff8e1; }
+  .inline-input { width: 100%; min-width: 56px; font-size: 12px; border: 1.5px solid transparent; border-radius: 6px; padding: 3px 6px; font-family: inherit; background: transparent; color: #333; transition: all .15s; }
+  .inline-input:hover { border-color: #c5cae9; background: #fafafa; }
+  .inline-input:focus { outline: none; border-color: #3949ab; background: #fff; box-shadow: 0 0 0 2px rgba(57,73,171,.12); }
+  .inline-input::placeholder { color: #bbb; font-style: italic; }
+  .inline-input.invalid { border-color: #c62828; background: #fff5f5; }
+  .cell-tooltip { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
+  th[title] { cursor: help; }
+  .date-err { font-size: 10px; color: #c62828; display: none; margin-top: 2px; }
+
+  /* Gantt Chart */
+  .gantt-wrap { min-width: 100%; }
+  .gantt-header { display: flex; border-bottom: 2px solid #c5cae9; position: sticky; top: 0; background: #fff; z-index: 3; }
+  .gantt-h-task { min-width: 260px; max-width: 260px; padding: 6px 10px; font-size: 10px; font-weight: 700; color: #3949ab; flex-shrink: 0; }
+  .gantt-h-mon { flex: 1; min-width: 90px; text-align: center; padding: 6px 4px; font-size: 11px; font-weight: 600; border-left: 1px solid #e8eaf6; }
+  .gantt-h-mon .mon-name { color: #3949ab; }
+  .gantt-h-mon .mon-range { font-size: 9px; color: #999; font-weight: 400; }
+  .gantt-row { display: flex; border-bottom: 1px solid #f0f2f5; align-items: stretch; min-height: 38px; }
+  .gantt-row:hover { background: #fafbff; }
+  .gantt-row.group-hd { background: #e8eaf6; font-weight: 700; font-size: 12px; color: #1a237e; min-height: 32px; align-items: center; }
+  .gantt-row.group-hd .gantt-task { font-weight: 700; }
+  .gantt-task { min-width: 260px; max-width: 260px; padding: 5px 10px; font-size: 11px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; }
+  .gantt-task .task-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gantt-mon { flex: 1; min-width: 90px; border-left: 1px solid #f0f2f5; position: relative; display: flex; align-items: center; padding: 3px 2px; }
+  .gantt-bar { height: 22px; border-radius: 4px; display: flex; align-items: center; padding: 0 6px; font-size: 9px; font-weight: 600; color: #fff; white-space: nowrap; position: relative; min-width: 8px; }
+  .gantt-bar.bar-gf { background: #3949ab; }
+  .gantt-bar.bar-my { background: #2e7d32; }
+  .gantt-bar.bar-done { opacity: .55; }
+  .gantt-bar.bar-pending { opacity: .35; }
+  .gantt-bar.bar-blocked { box-shadow: 0 0 0 2px #c62828; }
+  .gantt-bar .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gantt-bar .bar-prog { position: absolute; left: 0; top: 0; height: 100%; border-radius: 4px; background: rgba(255,255,255,.3); }
+  .gantt-nodate { display: flex; align-items: center; gap: 6px; padding: 5px 10px; flex-wrap: wrap; }
+  .gantt-row.nodate-row .gantt-mon:first-child { flex: 0 0 auto; min-width: auto; }
+  .gantt-row.nodate-row .gantt-mon:not(:first-child) { display: none; }
+  .gantt-nodate .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .gantt-nodate .dot.dot-gf { background: #3949ab; }
+  .gantt-nodate .dot.dot-my { background: #2e7d32; }
+  .gantt-summary { padding: 12px 10px; font-size: 12px; color: #555; display: flex; gap: 24px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid #f0f2f5; }
+  .gantt-summary strong { color: #1a237e; }
+
+  .modal-mask { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 100; align-items: center; justify-content: center; }
+  .modal-mask.open { display: flex; }
+  .modal { background: #fff; border-radius: 14px; padding: 28px 28px 20px; width: 600px; max-width: 96vw; max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,.18); }
+  .modal h3 { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: #1a237e; }
+  .modal label { display: block; font-size: 11px; color: #555; margin-bottom: 3px; margin-top: 12px; }
+  .modal input, .modal select, .modal textarea { width: 100%; border: 1.5px solid #c5cae9; border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit; }
+  .modal textarea { min-height: 80px; resize: vertical; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 18px; justify-content: flex-end; }
+  .modal-btns button { padding: 7px 22px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+  .btn-ok { background: #3949ab; color: #fff; }
+  .btn-ok:hover { background: #283593; }
+  .btn-cancel { background: #f5f5f5; color: #333; }
+  .btn-copy { background: #e65100; color: #fff; }
+  .btn-copy:hover { background: #bf360c; }
+
+  .week-banner { background: linear-gradient(90deg, #e8eaf6, #f5f6ff); border-radius: 8px; padding: 10px 16px; margin-bottom: 14px; display: flex; gap: 12px; align-items: center; font-size: 12px; color: #3949ab; }
+  .week-banner strong { font-size: 13px; }
+
+  .week-selector { display: flex; align-items: center; gap: 6px; }
+  .wk-arrow { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #c5cae9; background: #fff; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #3949ab; transition: all .15s; }
+  .wk-arrow:hover { background: #e8eaf6; border-color: #3949ab; }
+  .wk-arrow:disabled { opacity: .35; cursor: not-allowed; }
+  .wk-dropdown { border: 1.5px solid #c5cae9; border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 600; color: #3949ab; background: #fff; cursor: pointer; min-width: 200px; }
+  .wk-dropdown:focus { outline: none; border-color: #3949ab; }
+
+  .section-hd { font-size: 10px; font-weight: 700; color: #3949ab; background: #e8eaf6; padding: 2px 8px; border-radius: 6px; display: inline-block; }
+
+  .submit-summary { background: #f5f6ff; border: 1.5px solid #c5cae9; border-radius: 8px; padding: 12px; margin: 10px 0; font-size: 12px; line-height: 1.6; white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
+  .submit-item { padding: 6px 0; border-bottom: 1px solid #e0e0e0; }
+  .submit-item:last-child { border-bottom: none; }
+
+  .badge-updated { display: inline-block; background: #4caf50; color: #fff; font-size: 9px; padding: 1px 6px; border-radius: 8px; margin-left: 4px; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #323232; color: #fff; padding: 10px 24px; border-radius: 8px; font-size: 13px; z-index: 200; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  .save-indicator { font-size: 11px; color: #4caf50; display: none; align-items: center; gap: 4px; }
+  .save-indicator.show { display: flex; }
+
+  .btn-del { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid transparent; background: transparent; color: #bbb; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; padding: 0; line-height: 1; }
+  .btn-del:hover { background: #ffebee; border-color: #ef9a9a; color: #c62828; }
+  .del-confirm { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 300; display: flex; align-items: center; justify-content: center; }
+  .del-dlg { background: #fff; border-radius: 12px; padding: 24px 28px 20px; max-width: 400px; width: 90vw; box-shadow: 0 8px 40px rgba(0,0,0,.2); text-align: center; }
+  .del-dlg h4 { font-size: 15px; color: #c62828; margin-bottom: 8px; }
+  .del-dlg p { font-size: 13px; color: #555; margin-bottom: 18px; }
+  .del-dlg .task-name { font-weight: 700; color: #1a237e; }
+  .del-dlg-btns { display: flex; gap: 10px; justify-content: center; }
+  .del-dlg-btns button { padding: 7px 24px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+  .btn-del-confirm { background: #c62828; color: #fff; }
+  .btn-del-confirm:hover { background: #b71c1c; }
+  .btn-del-cancel { background: #f5f5f5; color: #333; }
+
+  /* Custom Multi-Dropdown */
+  .multi-dropdown { position: relative; display: inline-block; }
+  .multi-trigger { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border: 1.5px solid #c5cae9; border-radius: 20px; background: #fff; font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap; color: #333; transition: all .15s; }
+  .multi-trigger:hover { border-color: #3949ab; background: #f5f6ff; }
+  .multi-trigger.open { border-color: #3949ab; background: #e8eaf6; color: #1a237e; font-weight: 600; }
+  .multi-count { background: #3949ab; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 10px; font-weight: 600; min-width: 18px; text-align: center; display: none; }
+  .multi-count.show { display: inline-block; }
+  .multi-panel { display: none; position: absolute; top: calc(100% + 4px); left: 0; background: #fff; border: 1.5px solid #c5cae9; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,.12); z-index: 50; min-width: 160px; max-height: 220px; overflow-y: auto; padding: 6px 0; }
+  .multi-panel.open { display: block; }
+  .multi-item { display: flex; align-items: center; gap: 6px; padding: 6px 14px; cursor: pointer; font-size: 12px; color: #333; transition: background .1s; white-space: nowrap; }
+  .multi-item:hover { background: #f5f6ff; }
+  .multi-item input[type=checkbox] { accent-color: #3949ab; width: 14px; height: 14px; cursor: pointer; }
+  .multi-actions { display: flex; gap: 4px; padding: 6px 10px; border-top: 1px solid #f0f2f5; }
+  .multi-actions button { flex: 1; padding: 3px 8px; border-radius: 6px; border: 1.5px solid #c5cae9; background: #fafafa; font-size: 10px; cursor: pointer; color: #555; }
+  .multi-actions button:hover { background: #e8eaf6; border-color: #3949ab; color: #3949ab; }
+  .btn-reset { background: transparent; border: 1.5px solid #ffcdd2; color: #c62828; border-radius: 20px; padding: 5px 14px; font-size: 11px; cursor: pointer; transition: all .15s; }
+  .btn-reset:hover { background: #ffebee; }
+
+  @media(max-width:680px){ .summary-bar{ padding:12px; } .tabs,.content{ margin:0 8px; } .header{ padding:14px 16px; } }
+  .collab-bar { animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>🛡️ HR 合规项目跟进看板</h1>
+    <p>GF 合规整改计划 · 马来 HR 专项 | 每周例会用</p>
+  </div>
+  <div class="header-right">
+    <span class="save-indicator" id="saveIndicator">💾 已自动保存</span>
+    <span class="badge-date" id="todayBadge"></span>
+    <button class="btn-reset" onclick="resetAllData()" title="清空所有本地数据，恢复到初始模板">🔄 重置数据</button>
+    <button class="btn-export" onclick="exportData()">📥 导出CSV</button>
+  </div>
+</div>
+
+<div class="summary-bar" id="summaryBar">
+  <div class="s-card total"><span class="label">全部任务</span><span class="num" id="sc-total">0</span></div>
+  <div class="s-card done"><span class="label">✅ 已完成</span><span class="num" id="sc-done">0</span></div>
+  <div class="s-card wip"><span class="label">🔄 进行中</span><span class="num" id="sc-wip">0</span></div>
+  <div class="s-card pending"><span class="label">⏳ 待启动</span><span class="num" id="sc-pending">0</span></div>
+  <div class="s-card blocked"><span class="label">🚨 卡点/风险</span><span class="num" id="sc-blocked">0</span></div>
+</div>
+
+<div class="collab-bar" id="collabBar" style="display:none; background:#e8f5e9; border-radius:8px; padding:6px 14px; margin:0 16px 8px; font-size:11px; color:#2e7d32; display:flex; align-items:center; gap:8px; justify-content:space-between;">
+  <span>🌐 <strong>在线协作模式</strong> — 所有成员共享同一份数据，更新实时同步</span>
+  <span style="display:flex;gap:8px;align-items:center;">
+    <span id="syncStatus" style="font-size:10px;color:#666;">🔄 同步中…</span>
+    <button id="notifBtn" onclick="toggleNotifPanel()" style="background:#fff3e0;border:1px solid #ffcc80;border-radius:6px;padding:2px 8px;font-size:10px;cursor:pointer;color:#e65100;display:none;">🔔 <span id="notifCount">0</span> 条更新</button>
+  </span>
+</div>
+
+<div id="notifPanel" style="display:none;background:#fff;border:1px solid #e0e0e0;border-radius:8px;margin:0 16px 8px;padding:10px 14px;max-height:200px;overflow-y:auto;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+    <strong style="font-size:12px;color:#333;">📬 提交更新通知</strong>
+    <button onclick="markNotifsRead()" style="font-size:10px;background:none;border:1px solid #ccc;border-radius:4px;padding:1px 6px;cursor:pointer;">全部已读</button>
+  </div>
+  <div id="notifList" style="font-size:11px;color:#666;"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('gf')">📋 GF 合规整改计划 <span id="gf-updated-badge" class="badge-updated" style="display:none">有更新</span></div>
+  <div class="tab" onclick="switchTab('my')">🇲🇾 马来 HR 专项 <span id="my-updated-badge" class="badge-updated" style="display:none">有更新</span></div>
+  <div class="tab" onclick="switchTab('leader')">📊 项目总览</div>
+</div>
+
+<div class="content">
+  <div class="week-banner" style="gap: 16px; align-items: center;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="font-size:20px;">📅</span>
+      <div>
+        <div style="font-size:10px;color:#888;">周报周期</div>
+        <div class="week-selector" id="weekSelector">
+          <button class="wk-arrow" id="wkPrev" onclick="navWeek(-1)" title="上一周">◀</button>
+          <select class="wk-dropdown" id="wkDropdown" onchange="onWeekDropdownChange()"></select>
+          <button class="wk-arrow" id="wkNext" onclick="navWeek(1)" title="下一周">▶</button>
+        </div>
+      </div>
+    </div>
+    <div style="flex:1;border-left:2px solid #c5cae9;padding-left:14px;">
+      <span id="weekHint" style="font-size:11px;color:#e65100;"></span>
+      <span style="font-size:11px;color:#777;">选择上方周期填写对应周进展。新周期自动带入上一周数据作为编辑起点。切换周期时当前编辑自动保存。</span>
+    </div>
+  </div>
+
+  <!-- ══ TAB 1: GF 合规整改计划 ══ -->
+  <div class="tab-pane active" id="pane-gf">
+    <div class="toolbar">
+      <input type="text" id="search-gf" placeholder="🔍 搜索任务/负责人…" oninput="renderGF()">
+      <div class="spacer"></div>
+      <span class="filter-label">状态:</span>
+      <button class="filter-btn" data-tab="gf" data-dim="status" data-val="all" onclick="setFilter('gf','status',this)">全部</button>
+      <button class="filter-btn" data-tab="gf" data-dim="status" data-val="已完成" onclick="setFilter('gf','status',this)">已完成</button>
+      <button class="filter-btn" data-tab="gf" data-dim="status" data-val="进行中" onclick="setFilter('gf','status',this)">进行中</button>
+      <button class="filter-btn" data-tab="gf" data-dim="status" data-val="待启动" onclick="setFilter('gf','status',this)">待启动</button>
+    </div>
+    <div class="filter-row" id="filter-type-gf">
+      <span class="filter-label">类型:</span>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">🏢 角色:</span>
+      <div class="multi-dropdown" id="dd-role-gf"></div>
+      <span class="filter-label">👤 负责人:</span>
+      <div class="multi-dropdown" id="dd-owner-gf"></div>
+      <div class="spacer"></div>
+      <button class="btn-add" onclick="openAddModal('gf')">＋ 新增任务</button>
+      <button class="btn-submit" id="btn-submit-gf" onclick="submitUpdates('gf')">📤 提交更新</button>
+    </div>
+    <div class="tbl-wrap">
+      <table id="tbl-gf">
+        <thead><tr>
+          <th style="width:22px">#</th><th>任务类型</th><th style="min-width:180px">任务名称</th><th style="width:80px">负责人</th><th style="width:70px">角色</th><th style="width:90px">计划完成</th><th style="width:90px">实际完成</th><th>状态</th><th style="min-width:180px">本周进展</th><th style="min-width:180px">本周卡点</th><th>进度%</th><th style="width:28px"></th>
+        </tr></thead>
+        <tbody id="tbody-gf"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ TAB 2: 马来 HR 专项 ══ -->
+  <div class="tab-pane" id="pane-my">
+    <div class="toolbar">
+      <input type="text" id="search-my" placeholder="🔍 搜索…" oninput="renderMY()">
+      <div class="spacer"></div>
+      <span class="filter-label">状态:</span>
+      <button class="filter-btn" data-tab="my" data-dim="status" data-val="all" onclick="setFilter('my','status',this)">全部</button>
+      <button class="filter-btn" data-tab="my" data-dim="status" data-val="已完成" onclick="setFilter('my','status',this)">已完成</button>
+      <button class="filter-btn" data-tab="my" data-dim="status" data-val="进行中" onclick="setFilter('my','status',this)">进行中</button>
+      <button class="filter-btn" data-tab="my" data-dim="status" data-val="待启动" onclick="setFilter('my','status',this)">待启动</button>
+    </div>
+    <div class="filter-row" id="filter-module-my">
+      <span class="filter-label">模块:</span>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">🏢 角色:</span>
+      <div class="multi-dropdown" id="dd-role-my"></div>
+      <span class="filter-label">👤 负责人:</span>
+      <div class="multi-dropdown" id="dd-owner-my"></div>
+      <div class="spacer"></div>
+      <button class="btn-add" onclick="openAddModal('my')">＋ 新增子项</button>
+      <button class="btn-submit" id="btn-submit-my" onclick="submitUpdates('my')">📤 提交更新</button>
+    </div>
+    <div class="tbl-wrap">
+      <table id="tbl-my">
+        <thead><tr>
+          <th>#</th><th>专项模块</th><th style="min-width:180px">子项任务</th><th style="width:90px">负责人</th><th style="width:70px">角色</th><th style="width:90px">计划完成</th><th style="width:90px">实际完成</th><th>状态</th><th style="min-width:180px">本周进展</th><th style="min-width:180px">本周卡点</th><th>进度%</th><th style="width:28px"></th>
+        </tr></thead>
+        <tbody id="tbody-my"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ TAB 3: 项目总览甘特图 ══ -->
+  <div class="tab-pane" id="pane-leader">
+    <div class="toolbar">
+      <span class="filter-label">来源:</span>
+      <button class="filter-btn" data-tab="leader" data-dim="source" data-val="all" onclick="setFilter('leader','source',this)">全部</button>
+      <button class="filter-btn" data-tab="leader" data-dim="source" data-val="GF" onclick="setFilter('leader','source',this)">GF 合规整改</button>
+      <button class="filter-btn" data-tab="leader" data-dim="source" data-val="马来" onclick="setFilter('leader','source',this)">马来专项</button>
+      <div class="spacer"></div>
+      <span class="filter-label">状态:</span>
+      <button class="filter-btn" data-tab="leader" data-dim="status" data-val="all" onclick="setFilter('leader','status',this)">全部</button>
+      <button class="filter-btn" data-tab="leader" data-dim="status" data-val="卡点" onclick="setFilter('leader','status',this)">⚠️ 有卡点</button>
+      <button class="filter-btn" data-tab="leader" data-dim="status" data-val="进行中" onclick="setFilter('leader','status',this)">进行中</button>
+      <button class="filter-btn" data-tab="leader" data-dim="status" data-val="待启动" onclick="setFilter('leader','status',this)">待启动</button>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">🏢 角色:</span>
+      <div class="multi-dropdown" id="dd-role-leader"></div>
+      <span class="filter-label">👤 负责人:</span>
+      <div class="multi-dropdown" id="dd-owner-leader"></div>
+    </div>
+    <div id="gantt-container" style="overflow-x:auto;position:relative;"></div>
+    <div style="display:flex;gap:16px;padding:8px 0;font-size:10px;color:#888;flex-wrap:wrap;">
+      <span>🟦 GF合规整改</span><span>🟩 马来专项</span>
+      <span style="margin-left:8px;">■ 已完成 ▨ 进行中 □ 待启动</span>
+      <span>⚠️ 红色边框 = 卡点</span>
+      <span>━━ 无截止日期（待定阶段）</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── ADD MODAL ── -->
+<div class="modal-mask" id="addModal">
+  <div class="modal">
+    <h3 id="modalTitle">新增任务</h3>
+    <input type="hidden" id="modal-tab">
+    <label>任务/子项名称 *</label><input type="text" id="m-name" placeholder="任务名称">
+    <label>模块/分类</label><select id="m-module"></select>
+    <label>负责人</label><select id="m-owner" onchange="onModalOwnerChange()"><option value="">— 选择或新增 —</option></select>
+    <label>角色</label><select id="m-role" onchange="onModalRoleChange()"><option value="">— 选择或新增 —</option></select>
+    <label>计划完成日期</label><input type="date" id="m-deadline">
+    <label>优先级</label>
+    <select id="m-priority"><option value="高">🔴 高</option><option value="中" selected>🟡 中</option><option value="低">🟢 低</option></select>
+    <label>状态</label>
+    <select id="m-status"><option value="待启动">待启动</option><option value="进行中">进行中</option><option value="已完成">已完成</option></select>
+    <label>备注</label><textarea id="m-note" placeholder="补充说明…"></textarea>
+    <div class="modal-btns"><button class="btn-cancel" onclick="closeModal()">取消</button><button class="btn-ok" onclick="saveNewItem()">保存</button></div>
+  </div>
+</div>
+
+<!-- ── SUBMIT MODAL ── -->
+<div class="modal-mask" id="submitModal">
+  <div class="modal">
+    <h3 id="submitTitle">📤 提交本周更新</h3>
+    <div id="submitDesc" style="font-size:12px;color:#777;margin-bottom:8px;"></div>
+    <div class="submit-summary" id="submitSummary"></div>
+    <label style="margin-top:12px;">你的名字（提交人）</label>
+    <input type="text" id="submitterName" placeholder="输入你的名字，方便统筹人知道谁提交了">
+    <div class="modal-btns" id="submitBtns1">
+      <button class="btn-cancel" onclick="closeSubmitModal()">取消</button>
+      <button class="btn-copy" onclick="copyAndSubmit()">📋 一键复制通知文本</button>
+      <button class="btn-ok" onclick="markAllSubmitted()">✅ 仅标记已提交</button>
+    </div>
+    <div class="modal-btns" id="submitBtns2" style="display:none">
+      <button class="btn-cancel" onclick="closeSubmitModal()">取消</button>
+      <span style="line-height:36px;color:#2e7d32;font-size:13px;font-weight:600;flex:1">📋 通知文本已复制到剪贴板</span>
+      <button class="btn-ok" onclick="confirmSubmit()">✅ 确认提交并标记已同步</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── DELETE CONFIRM ── -->
+<div class="del-confirm" id="delConfirm" style="display:none">
+  <div class="del-dlg">
+    <h4>⚠️ 确认删除</h4>
+    <p>确定要删除任务<br><span class="task-name" id="delTaskName"></span> 吗？<br><small style="color:#c62828">此操作不可撤销，当周数据将被移除。</small></p>
+    <div class="del-dlg-btns">
+      <button class="btn-del-cancel" onclick="cancelDelete()">取消</button>
+      <button class="btn-del-confirm" onclick="doDelete()">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════ TEMPLATE DATA ═══════════════
+function getTemplateData() {
+  const gf = [
+    // 原 GF 31 条
+    {id:1, type:'前置准备', name:'确认运维及DBA人力，信息拉齐', owner:'王利婷', role:'HRIS', deadline:'2026-06-15', actualDate:'', status:'已完成', note:'已拉齐：共用运维1人力+DBA1人力', weekUpdate:'', weekBlock:'', progress:100, _dirty:false, _submitted:false},
+    {id:2, type:'前置准备', name:'人员安排确认：与汪总团队确认人员布置和安排', owner:'Nana Chen', role:'HRBP', deadline:'2026-06-19', actualDate:'', status:'进行中', note:'', weekUpdate:'', weekBlock:'', progress:50, _dirty:false, _submitted:false, _syncKey:'STAFF_CONFIRM'},
+    {id:3, type:'前置准备', name:'明确合规事项美国HR对接人', owner:'Nana Chen', role:'HRBP', deadline:'2026-06-19', actualDate:'', status:'已完成', note:'@Zhan Shu 对接', weekUpdate:'', weekBlock:'', progress:100, _dirty:false, _submitted:false, _syncKey:'US_HR_CONTACT'},
+    {id:4, type:'业务宣导&培训', name:'跨主体涉及敏感信息沟通培训', owner:'李玲玉', role:'信息安全部', deadline:'2026-07-03', actualDate:'', status:'待启动', note:'7月初HR群体培训；7月中全员培训', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false, _syncKey:'SENSITIVE_TRAINING'},
+    {id:5, type:'业务宣导&培训', name:'入职管理使用方式变化宣导', owner:'Tina Wei', role:'HSSC', deadline:'2026-07-03', actualDate:'', status:'待启动', note:'入职办理仅海外使用', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:6, type:'业务宣导&培训', name:'考勤与薪酬核算包使用方式变化宣导', owner:'Tina Wei', role:'HSSC', deadline:'2026-07-03', actualDate:'', status:'待启动', note:'考勤和薪酬不再读取敏感信息', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:7, type:'系统改造', name:'流程敏感信息裁剪-模板提供', owner:'林梓滔', role:'HRIS', deadline:'2026-06-15', actualDate:'', status:'已完成', note:'流程敏感信息字段梳理完成', weekUpdate:'', weekBlock:'', progress:100, _dirty:false, _submitted:false},
+    {id:8, type:'系统改造', name:'OEHR&HRMS流程敏感字段梳理', owner:'Nora Liu', role:'HSSC', deadline:'2026-06-17', actualDate:'', status:'已完成', note:'', weekUpdate:'', weekBlock:'', progress:100, _dirty:false, _submitted:false},
+    {id:9, type:'系统改造', name:'流程敏感信息字段剔除', owner:'', role:'HRIS', deadline:'2026-07-01', actualDate:'', status:'待启动', note:'前置依赖：字段梳理完成', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:10, type:'系统改造', name:'工号规则梳理', owner:'Lana Wu', role:'HSSC', deadline:'2026-06-16', actualDate:'', status:'已完成', note:'命名规则按主体：GF/GEU/GUS', weekUpdate:'', weekBlock:'', progress:100, _dirty:false, _submitted:false},
+    {id:11, type:'系统改造', name:'工号规则+oehr-userid调整', owner:'黄东升,林梓滔', role:'HRIS', deadline:'2026-07-01', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:12, type:'系统改造', name:'Offer审批流程敏感字段剔除', owner:'黄东升', role:'HRIS', deadline:'2026-07-01', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:13, type:'系统改造', name:'信息变更流程审批人调整', owner:'黄东升', role:'HRIS', deadline:'2026-07-01', actualDate:'', status:'已完成', note:'在当地审批闭环', weekUpdate:'', weekBlock:'', progress:100, _dirty:false, _submitted:false},
+    {id:14, type:'系统改造', name:'新建花名册-功能交付', owner:'黄东升', role:'HRIS', deadline:'2026-07-01', actualDate:'', status:'待启动', note:'命名为：花名册（国内）', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:15, type:'系统改造', name:'新建花名册-业务验收', owner:'Nora Liu', role:'HSSC/HRBP', deadline:'2026-07-02', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:16, type:'系统改造', name:'组织同步规则提供', owner:'Lana Wu', role:'HSSC', deadline:'2026-06-18', actualDate:'', status:'已完成', note:'美洲区+FES财经条线', weekUpdate:'', weekBlock:'', progress:100, _dirty:false, _submitted:false},
+    {id:17, type:'系统改造', name:'OEHR定时任务调整', owner:'黄东升,林梓滔', role:'HRIS', deadline:'2026-07-01', actualDate:'', status:'待启动', note:'调整组织同步范围', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:18, type:'系统改造', name:'HRMS定时任务调整', owner:'黄东升,林梓滔', role:'HRIS', deadline:'2026-07-01', actualDate:'', status:'待启动', note:'调整组织同步范围+关闭同步接口', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:19, type:'系统改造', name:'OA系统-流程敏感信息字段剔除', owner:'Nora Liu,Mchester Zhang', role:'HSSC', deadline:'', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:20, type:'系统改造', name:'OA流程回调&接口改造适配', owner:'蓝德华', role:'OA', deadline:'2026-07-13', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:21, type:'数据切割', name:'数据整理模板提供', owner:'陈科', role:'HRIS', deadline:'2026-06-15', actualDate:'', status:'已完成', note:'数据切割清单', weekUpdate:'', weekBlock:'', progress:100, _dirty:false, _submitted:false},
+    {id:22, type:'数据切割', name:'数据数量初版提供', owner:'Nora Liu', role:'HSSC', deadline:'2026-06-26', actualDate:'', status:'进行中', note:'', weekUpdate:'', weekBlock:'', progress:40, _dirty:false, _submitted:false},
+    {id:23, type:'数据切割', name:'组织/划分区域/人员数据完整版提供', owner:'Beverly Lin,Ann Ma', role:'HSSC', deadline:'2026-07-01', actualDate:'', status:'待启动', note:'包含虚拟账号', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:24, type:'数据切割', name:'数据切割预演结果输出', owner:'黄东升,林梓滔', role:'HRIS', deadline:'2026-07-03', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:25, type:'数据切割', name:'异常数据核对&处理', owner:'Nora Liu,Beverly Lin,Ann Ma,Ilyth An', role:'HSSC', deadline:'2026-07-03', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:26, type:'部署上线', name:'阿里云存储适配', owner:'黄东升', role:'HRIS', deadline:'2026-07-01', actualDate:'', status:'进行中', note:'', weekUpdate:'', weekBlock:'', progress:30, _dirty:false, _submitted:false},
+    {id:27, type:'部署上线', name:'数据迁移（服务部署&数据迁移）', owner:'黄东升', role:'HRIS', deadline:'2026-07-18', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:28, type:'部署上线', name:'定时任务处理', owner:'黄东升', role:'HRIS', deadline:'2026-07-18', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:29, type:'部署上线', name:'数据切割处理', owner:'黄东升', role:'HRIS', deadline:'2026-07-19', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:30, type:'部署上线', name:'虚拟账号开通', owner:'黄东升,Nora Liu', role:'HRIS/HSSC', deadline:'2026-07-19', actualDate:'', status:'待启动', note:'根据虚拟账号数量评估', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:31, type:'部署上线', name:'线上数据复核', owner:'Nora Liu,Ann Ma,Ilyth An,Beverly Lin', role:'HSSC', deadline:'2026-07-19', actualDate:'', status:'待启动', note:'', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    // 合并原 GUS 11 条（去重3条 _syncKey 重复项）：id12/13/14 已在 GF 中
+    {id:51, type:'系统改造', name:'新建花名册（非敏感信息）', owner:'王利婷,林梓滔', role:'HRIS', deadline:'2026-07-01', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:52, type:'系统改造', name:'入职管理（不开放国内权限）', owner:'Lana Wu', role:'HRIS', deadline:'2026-06-22', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:53, type:'系统改造', name:'流程敏感信息裁剪', owner:'王利婷,Lana Wu,林梓滔', role:'HRIS', deadline:'2026-06-22', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:54, type:'前置准备', name:'运维DBA跟汪总/川哥沟通出去人数', owner:'王利婷', role:'HRIS', deadline:'2026-06-22', actualDate:'', priority:'中', status:'已完成', weekUpdate:'', weekBlock:'', progress:100, _dirty:false, _submitted:false},
+    {id:55, type:'部署上线', name:'虚拟账号问题（审批使用飞书）', owner:'王利婷', role:'HRIS', deadline:'2026-06-22', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:56, type:'系统改造', name:'工号规则调整', owner:'王利婷,Lana Wu', role:'HRIS', deadline:'2026-06-22', actualDate:'', priority:'高', status:'进行中', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:57, type:'数据切割', name:'数据切割方案', owner:'王利婷,林梓滔', role:'HRIS', deadline:'2026-06-22', actualDate:'', priority:'高', status:'进行中', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:58, type:'前置准备', name:'审批流梳理：梳理所有审批流评估调整', owner:'Ivy Zhang', role:'HSSC', deadline:'2026-06-18', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:59, type:'前置准备', name:'核对1099算薪模式和正式工敏感字段', owner:'Ivy Zhang', role:'HSSC', deadline:'2026-06-26', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:60, type:'前置准备', name:'深圳外包公司跟进', owner:'Ivy Zhang', role:'HSSC', deadline:'2026-07-31', actualDate:'', priority:'中', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:61, type:'前置准备', name:'美国签证人员合同主体切换', owner:'Lana Wu', role:'HSSC', deadline:'2026-06-22', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+  ];
+  const my = [
+    {id:1, module:'公司场地', name:'确定马来办公地点选址方案', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:2, module:'公司场地', name:'租赁/购置合同签订', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:3, module:'公司场地', name:'办公场地装修/配置', owner:'', role:'', deadline:'', actualDate:'', priority:'中', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:4, module:'主体注册', name:'确定公司注册主体类型（SDN BHD等）', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:5, module:'主体注册', name:'选定本地注册代理/律所', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:6, module:'主体注册', name:'提交注册材料（SSM注册）', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:7, module:'主体注册', name:'开立银行账户', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:8, module:'主体注册', name:'获取相关营业执照/资质', owner:'', role:'', deadline:'', actualDate:'', priority:'中', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:9, module:'招聘进度', name:'确定本地招聘岗位及数量', owner:'', role:'招聘', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:10, module:'招聘进度', name:'发布本地招聘JD（Jobstreet/LinkedIn）', owner:'', role:'招聘', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:11, module:'招聘进度', name:'面试及Offer进度跟踪', owner:'', role:'招聘', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:12, module:'招聘进度', name:'本地入职流程设计', owner:'', role:'招聘', deadline:'', actualDate:'', priority:'中', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:13, module:'第三方算薪&挂靠', name:'评估选定Payroll vendor', owner:'Ivy Zhang', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:14, module:'第三方算薪&挂靠', name:'确定外派人员国内挂靠主体方案', owner:'Ivy Zhang', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:15, module:'第三方算薪&挂靠', name:'签订Payroll合作协议', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:16, module:'第三方算薪&挂靠', name:'外派人员薪酬结构确认（Split薪资）', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:17, module:'第三方算薪&挂靠', name:'本地薪酬基准调研', owner:'', role:'', deadline:'', actualDate:'', priority:'中', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:18, module:'系统改造', name:'HRIS系统新增马来主体配置', owner:'王利婷,林梓滔', role:'HRIS', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:19, module:'系统改造', name:'工号规则适配马来主体', owner:'王利婷,林梓滔', role:'HRIS', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:20, module:'系统改造', name:'对接Payroll系统接口/数据同步', owner:'黄东升', role:'HRIS', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:21, module:'系统改造', name:'马来考勤/假期规则配置', owner:'', role:'', deadline:'', actualDate:'', priority:'中', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:22, module:'系统改造', name:'马来员工入职流程系统配置', owner:'', role:'', deadline:'', actualDate:'', priority:'中', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:23, module:'合规&劳工法研究', name:'梳理马来劳工法关键事项', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:24, module:'合规&劳工法研究', name:'了解EPF/SOCSO/EIS缴纳要求', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+    {id:25, module:'合规&劳工法研究', name:'制定本地雇佣合同模板（中/英）', owner:'', role:'', deadline:'', actualDate:'', priority:'高', status:'待启动', weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false},
+  ];
+  return {gf, my};
+}
+
+// ═══════════════ WEEK UTILS ═══════════════
+function getMonday(d) { const dt = new Date(d); dt.setHours(0,0,0,0); const day = dt.getDay()||7; dt.setDate(dt.getDate()-day+1); return dt; }
+function getFriday(monday) { const f = new Date(monday); f.setDate(f.getDate()+4); return f; }
+function fmtMD(d) { return `${d.getMonth()+1}/${d.getDate()}`; }
+function fmtWeekLabel(monday) { const f = getFriday(monday); return `${monday.getFullYear()}年 ${fmtMD(monday)}（周一）— ${fmtMD(f)}（周五）`; }
+function fmtWeekKey(monday) { const y = monday.getFullYear(); const jan1 = new Date(y,0,1); const dayOfYear = Math.floor((monday - jan1) / 86400000); const wkNum = Math.ceil((dayOfYear + jan1.getDay() + 1) / 7); return `${y}-W${String(wkNum).padStart(2,'0')}`; }
+function parseWeekKey(key) { const [y, w] = key.split('-W'); const jan1 = new Date(+y,0,1); const days = (+w-1)*7 - jan1.getDay() + 1; const m = new Date(+y,0,1); m.setDate(m.getDate()+days); return getMonday(m); }
+function getCurrentMonday() { const now = new Date(); return getMonday(now); }
+
+// ═══════════════ HYBRID STORAGE: localStorage + jsonblob cloud sync ═══════════════
+const LS_KEY = 'hr_compliance_board_v2';
+const BLOB_BASE = 'https://jsonblob.com/api/jsonBlob';
+const DEFAULT_BLOB_ID = '019f13fa-c065-7d94-9bf2-e865ccbb326e';
+const POLL_MS = 5000;
+
+let _snapshots = {};
+let _known = { types:[], roles:[], owners:[], modules:[] };
+let _notifications = [];
+let _submitterName = '';
+let _blobId = DEFAULT_BLOB_ID;
+let _cloudOnline = false;
+let _pollTimer = null;
+let _lastCloudVer = 0;
+let _isPushing = false;
+
+// ── localStorage ──
+function _lsSave() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      snapshots:_snapshots, activeWeekKey,
+      knownTypes:_known.types, knownRoles:_known.roles,
+      knownOwners:_known.owners, knownModules:_known.modules,
+      notifications:_notifications, submitterName:_submitterName,
+      blobId:_blobId, savedAt:Date.now()
+    }));
+  } catch(e) {}
+}
+function _lsLoad() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (d.snapshots) _snapshots = d.snapshots;
+    if (d.knownTypes) _known.types = d.knownTypes;
+    if (d.knownRoles) _known.roles = d.knownRoles;
+    if (d.knownOwners) _known.owners = d.knownOwners;
+    if (d.knownModules) _known.modules = d.knownModules;
+    if (d.notifications) _notifications = d.notifications;
+    if (d.submitterName) _submitterName = d.submitterName;
+    if (d.activeWeekKey) activeWeekKey = d.activeWeekKey;
+    if (d.blobId) _blobId = d.blobId;
+    nameOfSubmitter = _submitterName;
+    updateNotifBadge();
+    return true;
+  } catch(e) { return false; }
+}
+
+// ── Cloud sync (jsonblob.com) ──
+async function _cloudGet() {
+  try {
+    const r = await fetch(BLOB_BASE + '/' + _blobId);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    _cloudOnline = true;
+    return data;
+  } catch(e) {
+    _cloudOnline = false;
+    throw e;
+  }
+}
+
+async function _cloudPush(newBlob) {
+  if (_isPushing) return;
+  _isPushing = true;
+  const payload = {
+    version: ++_lastCloudVer,
+    snapshots: _snapshots,
+    activeWeekKey,
+    knownTypes: _known.types,
+    knownRoles: _known.roles,
+    knownOwners: _known.owners,
+    knownModules: _known.modules,
+    notifications: _notifications,
+    submitterName: _submitterName
+  };
+  try {
+    if (newBlob) {
+      const r = await fetch(BLOB_BASE, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+      const loc = r.headers.get('location');
+      if (loc) { _blobId = loc.split('/').pop(); _lsSave(); }
+    } else {
+      await fetch(BLOB_BASE + '/' + _blobId, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    }
+    _cloudOnline = true;
+  } catch(e) { _cloudOnline = false; }
+  _isPushing = false;
+}
+
+async function _syncFromCloud() {
+  try {
+    const data = await _cloudGet();
+    const ver = data.version || 0;
+    if (ver <= _lastCloudVer) return false;
+    _lastCloudVer = ver;
+    // Merge incoming data
+    const oldStr = JSON.stringify({gf:gfData||[], my:myData||[]});
+    if (data.snapshots) _snapshots = data.snapshots;
+    if (data.knownTypes) _known.types = data.knownTypes;
+    if (data.knownRoles) _known.roles = data.knownRoles;
+    if (data.knownOwners) _known.owners = data.knownOwners;
+    if (data.knownModules) _known.modules = data.knownModules;
+    if (data.notifications) _notifications = data.notifications;
+    if (data.submitterName !== undefined) { _submitterName = data.submitterName; nameOfSubmitter = _submitterName; }
+    if (data.activeWeekKey && data.activeWeekKey !== activeWeekKey) activeWeekKey = data.activeWeekKey;
+    _lsSave();
+    updateNotifBadge();
+    document.getElementById('submitterName').value = nameOfSubmitter;
+    // Reload if data changed
+    if (_snapshots[activeWeekKey]) {
+      const snap = _snapshots[activeWeekKey];
+      const newStr = JSON.stringify({gf:snap.gf||[], my:snap.my||[]});
+      if (newStr !== oldStr) {
+        loadWeekData(activeWeekKey);
+        renderCurrentTab();
+        updateSummary();
+        document.getElementById('syncStatus').textContent = '🔄 已同步云端最新数据';
+        setTimeout(() => { if (_cloudOnline) document.getElementById('syncStatus').textContent = '☁️ 在线协作中'; }, 2500);
+      }
+    }
+    return true;
+  } catch(e) {
+    if (e.message.includes('404')) {
+      console.warn('Cloud blob expired, recreating...');
+      _lastCloudVer = 0;
+      await _cloudPush(true);
+      document.getElementById('syncStatus').textContent = '🔄 云端数据已刷新';
+      setTimeout(() => { if (_cloudOnline) document.getElementById('syncStatus').textContent = '☁️ 在线协作中'; }, 2500);
+    }
+    return false;
+  }
+}
+
+function _cloudSave() { _lsSave(); _cloudPush(false); }
+
+function _startPolling() {
+  if (_pollTimer) clearInterval(_pollTimer);
+  _pollTimer = setInterval(() => { _syncFromCloud().catch(()=>{}); }, POLL_MS);
+}
+
+// ── Week snapshots ──
+function getWeekSnapshots() { return _snapshots; }
+function saveCurrentWeekSnapshot() {
+  _snapshots[activeWeekKey] = { gf: JSON.parse(JSON.stringify(gfData)), my: JSON.parse(JSON.stringify(myData)) };
+  _cloudSave();
+}
+function saveActiveData() { saveCurrentWeekSnapshot(); }
+
+// ═══════════════ ACTIVE WEEK ═══════════════
+let activeWeekKey = '';
+let gfData, myData;
+
+function loadWeekData(weekKey) {
+  const snaps = getWeekSnapshots();
+  const tmpl = getTemplateData();
+  if (snaps[weekKey]) {
+    gfData = JSON.parse(JSON.stringify(snaps[weekKey].gf || []));
+    myData = JSON.parse(JSON.stringify(snaps[weekKey].my || []));
+    // If old snapshot only had gus key
+    if ((!myData || myData.length === 0) && snaps[weekKey].gus && snaps[weekKey].gus.length > 0) {
+      myData = JSON.parse(JSON.stringify(tmpl.my));
+    }
+  } else {
+    gfData = JSON.parse(JSON.stringify(tmpl.gf));
+    myData = JSON.parse(JSON.stringify(tmpl.my));
+  }
+  // Fallback: if data is empty for any reason, use template
+  if (!gfData || gfData.length === 0) gfData = JSON.parse(JSON.stringify(tmpl.gf));
+  if (!myData || myData.length === 0) myData = JSON.parse(JSON.stringify(tmpl.my));
+  // Normalize
+  [gfData, myData].forEach(arr => arr.forEach(d => {
+    if (d.status === '🚨卡点') d.status = '进行中';
+    if (d.actualDate === undefined) d.actualDate = '';
+  }));
+  activeWeekKey = weekKey;
+}
+
+function copyStructsFromPrevious(prevKey) {
+  const snaps = getWeekSnapshots();
+  const prev = snaps[prevKey];
+  if (!prev) return;
+  const copyStruct = (prevArr, newArr) => {
+    const prevMap = new Map(prevArr.map(d=>[d.id, d]));
+    newArr.forEach(d => {
+      const pd = prevMap.get(d.id);
+      if (pd) {
+        d.status = pd.status; d.owner = pd.owner; d.deadline = pd.deadline;
+        d.actualDate = pd.actualDate || ''; d.progress = pd.progress;
+        d.note = pd.note; d.priority = pd.priority; d.role = pd.role;
+        d.type = pd.type; d.module = pd.module; d._syncKey = pd._syncKey;
+        d.weekUpdate = pd.weekUpdate || ''; d.weekBlock = pd.weekBlock || '';
+      }
+      d._dirty = !!(d.weekUpdate || d.weekBlock);
+      d._submitted = false;
+    });
+  };
+  if (prev.gf) copyStruct(prev.gf, gfData);
+  if (prev.my) copyStruct(prev.my, myData);
+}
+
+// ═══════════════ WEEK NAVIGATION ═══════════════
+function switchToWeek(weekKey) {
+  if (weekKey === activeWeekKey) return;
+  saveCurrentWeekSnapshot();
+  const snaps = getWeekSnapshots();
+  if (!snaps[weekKey]) {
+    loadWeekData(weekKey);
+    const allKeys = Object.keys(snaps).sort();
+    const idx = allKeys.indexOf(weekKey);
+    let prevKey = null;
+    if (idx > 0) prevKey = allKeys[idx-1];
+    else if (allKeys.length > 0 && allKeys[allKeys.length-1] < weekKey) prevKey = allKeys[allKeys.length-1];
+    if (prevKey) {
+      copyStructsFromPrevious(prevKey);
+      document.getElementById('weekHint').textContent = `⚠️ 新周期！已从上一周期（${fmtWeekLabel(parseWeekKey(prevKey))}）带入进度作为编辑起点，请更新本周最新进展 → `;
+    } else {
+      document.getElementById('weekHint').textContent = '✨ 全新周期，请开始填写本周进展 → ';
+    }
+    saveCurrentWeekSnapshot();
+  } else {
+    loadWeekData(weekKey);
+    document.getElementById('weekHint').textContent = '';
+  }
+  updateWeekPicker();
+  reRenderAll();
+  updateSummary();
+}
+
+function navWeek(dir) {
+  const curMonday = parseWeekKey(activeWeekKey);
+  curMonday.setDate(curMonday.getDate() + dir*7);
+  switchToWeek(fmtWeekKey(curMonday));
+}
+
+function onWeekDropdownChange() {
+  const sel = document.getElementById('wkDropdown');
+  if (sel.value && sel.value !== activeWeekKey) switchToWeek(sel.value);
+}
+
+function updateWeekPicker() {
+  const snaps = getWeekSnapshots();
+  const curMonday = getCurrentMonday();
+  const curKey = fmtWeekKey(curMonday);
+  const allKeys = Object.keys(snaps).sort();
+  const candidates = new Set(allKeys);
+  for (let i = -4; i <= 8; i++) {
+    const m = new Date(curMonday);
+    m.setDate(m.getDate() + i*7);
+    candidates.add(fmtWeekKey(m));
+  }
+  const sortedKeys = [...candidates].sort();
+  const dropdown = document.getElementById('wkDropdown');
+  dropdown.innerHTML = sortedKeys.map(k => {
+    const mon = parseWeekKey(k);
+    const label = fmtWeekLabel(mon);
+    const isCurrent = k === curKey;
+    const hasData = !!snaps[k];
+    const suffix = isCurrent ? '【本周】' : (hasData ? ' ✓' : '');
+    return `<option value="${k}" ${k===activeWeekKey?'selected':''}>${label}${suffix}</option>`;
+  }).join('');
+  const idx = sortedKeys.indexOf(activeWeekKey);
+  document.getElementById('wkPrev').disabled = idx <= 0;
+  document.getElementById('wkNext').disabled = idx >= sortedKeys.length - 1;
+}
+
+function reRenderAll() {
+  if (activeTab==='gf') renderGF();
+  else if (activeTab==='my') renderMY();
+  else if (activeTab==='leader') renderGantt();
+}
+
+// ═══════════════ INIT ═══════════════
+function initWeekSystem() {
+  const snaps = getWeekSnapshots();
+  const curMonday = getCurrentMonday();
+  const curKey = fmtWeekKey(curMonday);
+  let startKey = curKey;
+  if (snaps[curKey]) {
+    startKey = curKey;
+  } else {
+    const savedKeys = Object.keys(snaps).sort();
+    if (savedKeys.length > 0) {
+      const lastKey = savedKeys[savedKeys.length-1];
+      startKey = lastKey < curKey ? curKey : lastKey;
+    }
+  }
+  loadWeekData(startKey);
+  if (!gfData || gfData.length === 0) {
+    const tmpl = getTemplateData();
+    gfData = JSON.parse(JSON.stringify(tmpl.gf));
+    myData = JSON.parse(JSON.stringify(tmpl.my));
+  }
+  if (!snaps[startKey]) {
+    const savedKeys = Object.keys(snaps).sort();
+    if (savedKeys.length > 0) {
+      const prevKey = savedKeys[savedKeys.length-1];
+      if (prevKey < startKey) {
+        copyStructsFromPrevious(prevKey);
+        document.getElementById('weekHint').textContent = `⚠️ 新周期！已从上一周期（${fmtWeekLabel(parseWeekKey(prevKey))}）带入进度作为编辑起点，请更新本周最新进展 → `;
+      }
+    }
+    saveCurrentWeekSnapshot();
+  }
+  // Final fallback: ensure data is never empty
+  if (!gfData || gfData.length === 0 || !myData || myData.length === 0) {
+    const tmpl = getTemplateData();
+    gfData = JSON.parse(JSON.stringify(tmpl.gf));
+    myData = JSON.parse(JSON.stringify(tmpl.my));
+    saveCurrentWeekSnapshot();
+  }
+  updateWeekPicker();
+}
+
+// ═══════════════ RENDER ═══════════════
+const statusMap = { '已完成':'pill-done','进行中':'pill-wip','待启动':'pill-pending','':'pill-pending' };
+const priMap    = { '高':'pri-high','中':'pri-mid','低':'pri-low' };
+let filters     = { gf:{status:'all',type:'all',role:[],owner:[]}, my:{status:'all',module:'all',role:[],owner:[]}, leader:{status:'all',source:'all',role:[],owner:[]} };
+let activeTab   = 'gf';
+let nameOfSubmitter = ''; // persisted in localStorage
+
+function pill(status) {
+  const cls = statusMap[status] || 'pill-pending';
+  return `<span class="pill ${cls}">${status||'待启动'}</span>`;
+}
+function priPill(p) {
+  const icon = p==='高'?'🔴':p==='中'?'🟡':'🟢';
+  return `<span class="pri ${priMap[p]||'pri-low'}">${icon}${p}</span>`;
+}
+function mkStatusSel(d, id, tab) {
+  const opts = ['待启动','进行中','已完成'].map(s=>`<option value="${s}" ${d.status===s?'selected':''}>${s}</option>`).join('');
+  return `<select class="inline-sel" onchange="updateField('${tab}',${id},'status',this.value)">${opts}</select>`;
+}
+function mkProgSel(d, id, tab) {
+  const locked = d.status === '已完成' || d.status === '待启动';
+  const fixedVal = d.status === '已完成' ? 100 : 0;
+  if (locked) {
+    return `<span style="font-size:12px;color:${fixedVal===100?'#2e7d32':'#9e9e9e'};font-weight:600;">${fixedVal}%</span>`;
+  }
+  const vals = [0,10,20,30,40,50,60,70,80,90,100];
+  return `<select class="inline-sel" onchange="updateField('${tab}',${id},'progress',+this.value)">${vals.map(v=>`<option value="${v}" ${d.progress===v?'selected':''}>${v}%</option>`).join('')}</select>`;
+}
+function weekTa(val, id, field, tab) {
+  const dirtyCls = val ? ' dirty' : '';
+  return `<textarea class="week-input${dirtyCls}" rows="2" placeholder="填写…" oninput="this.classList.add('dirty')" onblur="updateField('${tab}',${id},'${field}',this.value); this.classList.toggle('dirty',!!this.value)">${val||''}</textarea>`;
+}
+function filterData(data, tab, search) {
+  const f = filters[tab];
+  const q = (search||'').toLowerCase();
+  return data.filter(d => {
+    let matchStatus = f.status === 'all' || d.status === f.status;
+    let matchType = true;
+    if (f.type && f.type !== 'all') matchType = d.type === f.type;
+    if (f.module && f.module !== 'all') matchType = d.module === f.module;
+    let matchRole  = (f.role||[]).length === 0 || (f.role||[]).some(r => (d.role||d.module||'').split(/[,，、/]/).map(s=>s.trim()).includes(r));
+    let matchOwner = (f.owner||[]).length === 0 || (f.owner||[]).some(o => (d.owner||'').split(/[,，、]/).map(s=>s.trim()).includes(o));
+    const matchSearch = !q || d.name.toLowerCase().includes(q) || (d.owner||'').toLowerCase().includes(q) || (d.module||d.type||'').toLowerCase().includes(q) || (d.role||'').toLowerCase().includes(q);
+    return matchStatus && matchType && matchRole && matchOwner && matchSearch;
+  });
+}
+
+// ── Persistent known-values registry (localStorage) ──
+function knownSet(key) {
+  const arr = _known[key] || [];
+  return new Set(arr);
+}
+function saveKnownSet(key, set) { _known[key] = [...set]; _lsSave(); }
+function addKnown(key, val) {
+  const arr = _known[key] = _known[key] || [];
+  if (!arr.includes(val)) { arr.push(val); arr.sort(); }
+  _lsSave();
+}
+
+// ── Task type inline dropdown with add-new ──
+function getKnownTypes() {
+  const s = knownSet('types');
+  ['前置准备','业务宣导&培训','系统改造','数据切割','部署上线'].forEach(t=>s.add(t));
+  // Also scan existing data
+  (gfData||[]).forEach(d=>{ if(d.type&&d.type.trim()) s.add(d.type.trim()); });
+  return [...s].sort();
+}
+function mkTypeSel(d, id) {
+  const types = getKnownTypes();
+  const cur = d.type||'';
+  const opts = types.map(t=>`<option value="${t}" ${cur===t?'selected':''}>${t}</option>`).join('');
+  return `<select class="inline-sel" onchange="onTypeCellChange(this,${id})">
+    <option value="" ${!cur?'selected':''}>—</option>
+    ${opts}
+    <option value="__NEW__" style="color:#3949ab;font-weight:600">＋ 新增类型…</option>
+  </select>`;
+}
+function onTypeCellChange(sel, id) {
+  if (sel.value==='__NEW__') {
+    const v = prompt('请输入新任务类型：');
+    if (v && v.trim()) {
+      const item = gfData.find(d=>d.id===id);
+      if (item) { item.type = v.trim(); item._dirty = true; }
+      addKnown('types', v.trim());
+      saveActiveData(); renderGF();
+    } else { renderGF(); }
+  } else { updateField('gf', id, 'type', sel.value); }
+}
+
+// ── Module inline dropdown with add-new ──
+function getKnownModules() {
+  const s = knownSet('modules');
+  ['公司场地','主体注册','招聘进度','第三方算薪&挂靠','系统改造','合规&劳工法研究'].forEach(m=>s.add(m));
+  (myData||[]).forEach(d=>{ if(d.module&&d.module.trim()) s.add(d.module.trim()); });
+  return [...s].sort();
+}
+function mkModuleSel(d, id, tab) {
+  const modules = getKnownModules();
+  const cur = d.module||'';
+  const opts = modules.map(m=>`<option value="${m}" ${cur===m?'selected':''}>${m}</option>`).join('');
+  return `<select class="inline-sel" onchange="onModuleCellChange(this,${id},'${tab}')">
+    <option value="" ${!cur?'selected':''}>—</option>
+    ${opts}
+    <option value="__NEW__" style="color:#3949ab;font-weight:600">＋ 新增模块…</option>
+  </select>`;
+}
+function onModuleCellChange(sel, id, tab) {
+  if (sel.value==='__NEW__') {
+    const v = prompt('请输入新专项模块名称：');
+    if (v && v.trim()) {
+      const data = tab==='gf' ? gfData : myData;
+      const item = data.find(d=>d.id===id);
+      if (item) { item.module = v.trim(); item._dirty = true; }
+      addKnown('modules', v.trim());
+      saveActiveData();
+      if (tab==='gf') renderGF(); else renderMY();
+    } else {
+      if (tab==='gf') renderGF(); else renderMY();
+    }
+  } else {
+    updateField(tab, id, 'module', sel.value);
+  }
+}
+
+// ── Role inline dropdown with "add new" capability ──
+function getAllRoles(tab) {
+  const roles = knownSet('roles');
+  [gfData, myData].forEach(data => {
+    (data||[]).forEach(d => { if(d.role && d.role.trim()) roles.add(d.role.trim()); });
+  });
+  return [...roles].sort();
+}
+
+function mkRoleSel(tab, d) {
+  const allRoles = getAllRoles(tab);
+  const currentVal = d.role||'';
+  // Show current value even if it's no longer in the set (e.g. after a reset)
+  const options = new Set(allRoles);
+  if (currentVal) options.add(currentVal);
+  const sorted = [...options].sort();
+  const opts = sorted.map(r => `<option value="${r}" ${currentVal===r?'selected':''}>${r}</option>`).join('');
+  return `<select class="inline-sel" onchange="onRoleCellChange(this,'${tab}',${d.id})">
+    <option value="" ${!currentVal?'selected':''}>—</option>
+    ${opts}
+    <option value="__NEW__" style="color:#3949ab;font-weight:600">＋ 新增角色…</option>
+  </select>`;
+}
+
+function onRoleCellChange(sel, tab, id) {
+  const val = sel.value;
+  if (val === '__NEW__') {
+    const newRoles = prompt('请输入新角色名称（多个用逗号分隔）：');
+    if (newRoles && newRoles.trim()) {
+      const names = newRoles.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+      names.forEach(r => addKnown('roles', r));
+      const data = tab==='gf' ? gfData : myData;
+      const item = data.find(d=>d.id===id);
+      if (item) { item.role = names.join(','); item._dirty = true; }
+      saveActiveData();
+      if (tab==='gf') renderGF(); else renderMY();
+    } else {
+      if (tab==='gf') renderGF(); else renderMY();
+    }
+  } else {
+    updateField(tab, id, 'role', val);
+  }
+}
+
+function onModalRoleChange() {
+  const sel = document.getElementById('m-role');
+  if (sel.value === '__NEW__') {
+    const newRoles = prompt('请输入新角色名称（多个用逗号分隔）：');
+    if (newRoles && newRoles.trim()) {
+      const names = newRoles.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+      names.forEach(r => addKnown('roles', r));
+      const tab = document.getElementById('modal-tab').value;
+      const allRoles = getAllRoles(tab);
+      sel.innerHTML = '<option value="">— 选择或新增 —</option>' + allRoles.map(r=>`<option value="${r}">${r}</option>`).join('') + '<option value="__NEW__" style="color:#3949ab;font-weight:600">＋ 新增角色…</option>';
+      sel.value = names.join(',');
+    } else {
+      sel.value = '';
+    }
+  }
+}
+
+function getAllOwners(tab) {
+  const owners = knownSet('owners');
+  [gfData, myData].forEach(data => {
+    (data||[]).forEach(d => {
+      (d.owner||'').split(/[,，、]/).forEach(o => { const t = o.trim(); if(t) owners.add(t); });
+    });
+  });
+  return [...owners].sort();
+}
+
+function onModalOwnerChange() {
+  const sel = document.getElementById('m-owner');
+  if (sel.value === '__NEW__') {
+    const newOwners = prompt('请输入新负责人姓名（多个用逗号分隔）：');
+    if (newOwners && newOwners.trim()) {
+      const names = newOwners.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+      names.forEach(n => addKnown('owners', n));
+      const tab = document.getElementById('modal-tab').value;
+      const allOwners = getAllOwners(tab);
+      sel.innerHTML = '<option value="">— 选择或新增 —</option>' + allOwners.map(o=>`<option value="${o}">${o}</option>`).join('') + '<option value="__NEW__" style="color:#3949ab;font-weight:600">＋ 新增负责人…</option>';
+      sel.value = names.join(',');
+    } else {
+      sel.value = '';
+    }
+  }
+}
+
+// ── Owner inline dropdown (single select + add-new, supports comma-separated) ──
+function mkOwnerSel(tab, d) {
+  const allOwners = getAllOwners(tab);
+  const currentVal = d.owner||'';
+  const options = new Set(allOwners);
+  if (currentVal) options.add(currentVal);
+  const sorted = [...options].sort();
+  const opts = sorted.map(o => `<option value="${o}" ${currentVal===o?'selected':''}>${o}</option>`).join('');
+  return `<select class="inline-sel" onchange="onOwnerCellChange(this,'${tab}',${d.id})" style="max-width:90px" title="${currentVal||'待分配'}">
+    <option value="" ${!currentVal?'selected':''}>—</option>
+    ${opts}
+    <option value="__NEW__" style="color:#3949ab;font-weight:600">＋ 新增…</option>
+  </select>`;
+}
+
+function onOwnerCellChange(sel, tab, id) {
+  const val = sel.value;
+  if (val === '__NEW__') {
+    const newOwners = prompt('请输入新负责人姓名（多个用逗号分隔）：');
+    if (newOwners && newOwners.trim()) {
+      const names = newOwners.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+      names.forEach(n => addKnown('owners', n));
+      const data = tab==='gf' ? gfData : myData;
+      const item = data.find(d=>d.id===id);
+      if (item) { item.owner = names.join(','); item._dirty = true; }
+      saveActiveData();
+      if (tab==='gf') renderGF(); else renderMY();
+    } else {
+      if (tab==='gf') renderGF(); else renderMY();
+    }
+  } else {
+    updateField(tab, id, 'owner', val);
+  }
+}
+
+function renderGF() {
+  const q = document.getElementById('search-gf').value;
+  const rows = filterData(gfData,'gf',q);
+  document.getElementById('tbody-gf').innerHTML = rows.map((d,i)=>`
+    <tr class="${d.weekBlock?'highlight-row':''} ${d._dirty?'updated-row':''}">
+      <td>${i+1}</td>
+      <td>${mkTypeSel(d,d.id)}</td>
+      <td title="${(d.name||'').replace(/"/g,'&quot;')}"><input class="inline-input" value="${(d.name||'').replace(/"/g,'&quot;')}" placeholder="任务名称" onblur="updateField('gf',${d.id},'name',this.value)">
+          ${d.note?`<br><small style="color:#888">${(d.note||'').replace(/"/g,'&quot;')}</small>`:''}</td>
+      <td>${mkOwnerSel('gf',d)}</td>
+      <td>${mkRoleSel('gf',d)}</td>
+      <td title="${d.deadline||'未设置'}"><input class="inline-input" type="date" value="${d.deadline||''}" style="min-width:110px" onchange="updateField('gf',${d.id},'deadline',this.value)"></td>
+      <td title="${d.actualDate||'未填写'}">
+        <input class="inline-input" type="date" value="${d.actualDate||''}" style="min-width:110px"
+          onchange="validateActualDate('gf',${d.id},this)">
+      </td>
+      <td>${mkStatusSel(d,d.id,'gf')}</td>
+      <td>${weekTa(d.weekUpdate,d.id,'weekUpdate','gf')}</td>
+      <td>${weekTa(d.weekBlock,d.id,'weekBlock','gf')}</td>
+      <td>${mkProgSel(d,d.id,'gf')}</td>
+      <td><button class="btn-del" onclick="confirmDelete('gf',${d.id},'${d.name.replace(/'/g,"\\'")}')" title="删除">✕</button></td>
+    </tr>`).join('');
+  updateBadges();
+  populateRoleFilters('gf');
+  populateOwnerFilters('gf');
+  populateTypeFilters('gf');
+}
+
+function renderMY() {
+  const q = document.getElementById('search-my').value;
+  const rows = filterData(myData,'my',q);
+  document.getElementById('tbody-my').innerHTML = rows.map((d,i)=>`
+    <tr class="${d.weekBlock?'highlight-row':''} ${d._dirty?'updated-row':''}">
+      <td>${i+1}</td>
+      <td>${mkModuleSel(d,d.id,'my')}</td>
+      <td title="${(d.name||'').replace(/"/g,'&quot;')}"><input class="inline-input" value="${(d.name||'').replace(/"/g,'&quot;')}" placeholder="子项任务" onblur="updateField('my',${d.id},'name',this.value)"></td>
+      <td>${mkOwnerSel('my',d)}</td>
+      <td>${mkRoleSel('my',d)}</td>
+      <td title="${d.deadline||'未设置'}"><input class="inline-input" type="date" value="${d.deadline||''}" style="min-width:110px" onchange="updateField('my',${d.id},'deadline',this.value)"></td>
+      <td title="${d.actualDate||'未填写'}">
+        <input class="inline-input" type="date" value="${d.actualDate||''}" style="min-width:110px"
+          onchange="validateActualDate('my',${d.id},this)">
+      </td>
+      <td>${mkStatusSel(d,d.id,'my')}</td>
+      <td>${weekTa(d.weekUpdate,d.id,'weekUpdate','my')}</td>
+      <td>${weekTa(d.weekBlock,d.id,'weekBlock','my')}</td>
+      <td>${mkProgSel(d,d.id,'my')}</td>
+      <td><button class="btn-del" onclick="confirmDelete('my',${d.id},'${d.name.replace(/'/g,"\\'")}')" title="删除">✕</button></td>
+    </tr>`).join('');
+  updateBadges();
+  populateRoleFilters('my');
+  populateOwnerFilters('my');
+  populateModuleFilters('my');
+}
+
+function renderGantt() {
+  const f = filters['leader'];
+  const all = [
+    ...gfData.map(d=>{d._source='GF'; return d;}),
+    ...myData.map(d=>{d._source='马来'; return d;})
+  ];
+  let items = all.filter(d=>{
+    if (f.source && f.source!=='all' && d._source!==f.source) return false;
+    if (f.owner.length > 0 && !f.owner.some(o => (d.owner||'').split(/[,，、]/).map(s=>s.trim()).includes(o))) return false;
+    if (f.role.length > 0 && !f.role.some(r => (d.role||d.module||'').split(/[,，、/]/).map(s=>s.trim()).includes(r))) return false;
+    if (f.status==='all') return true;
+    if (f.status==='卡点') return d.weekBlock;
+    return d.status===f.status;
+  });
+  const withDate = items.filter(d => d.deadline);
+  const noDate = items.filter(d => !d.deadline);
+  if (items.length === 0) {
+    document.getElementById('gantt-container').innerHTML = '<div style="color:#bbb;padding:30px;text-align:center;">暂无符合条件的任务</div>';
+    return;
+  }
+  let minDate = null, maxDate = null;
+  withDate.forEach(d => {
+    const dt = new Date(d.deadline + 'T00:00:00');
+    if (isNaN(dt.getTime())) return;
+    if (!minDate || dt < minDate) minDate = dt;
+    if (!maxDate || dt > maxDate) maxDate = dt;
+  });
+  if (!minDate) minDate = new Date();
+  if (!maxDate) maxDate = new Date();
+  minDate = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+  maxDate = new Date(maxDate.getFullYear(), maxDate.getMonth() + 2, 0);
+  const months = [];
+  let cursor = new Date(minDate);
+  while (cursor <= maxDate) { months.push(new Date(cursor)); cursor.setMonth(cursor.getMonth() + 1); }
+  const monNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+
+  let html = '<div class="gantt-summary">';
+  html += `<span>📊 <strong>${withDate.length}</strong> 项有截止日期</span>`;
+  html += `<span>📋 <strong>${noDate.length}</strong> 项待定</span>`;
+  html += `<span>🚨 <strong>${items.filter(d=>d.weekBlock).length}</strong> 项卡点</span>`;
+  html += `<span>📅 时间跨度：${monNames[minDate.getMonth()]}${minDate.getFullYear()} — ${monNames[maxDate.getMonth()]}${maxDate.getFullYear()}</span>`;
+  html += '</div>';
+
+  html += '<div class="gantt-wrap"><div class="gantt-header">';
+  html += '<div class="gantt-h-task">任务 / 负责人</div>';
+  months.forEach(m => { html += `<div class="gantt-h-mon"><div class="mon-name">${monNames[m.getMonth()]} ${m.getFullYear()}</div></div>`; });
+  html += '</div>';
+
+  const sources = ['GF', '马来'];
+  const srcNames = { GF: '📋 GF 合规整改计划', 马来: '🇲🇾 马来 HR 专项' };
+  const srcCls = { GF: 'bar-gf', 马来: 'bar-my' };
+  const dotCls = { GF: 'dot-gf', 马来: 'dot-my' };
+
+  sources.forEach(src => {
+    const srcItems = items.filter(d => d._source === src);
+    if (srcItems.length === 0) return;
+    html += `<div class="gantt-row group-hd"><div class="gantt-task">${srcNames[src]}（${srcItems.length}项）</div>${months.map(()=>'<div class="gantt-mon"></div>').join('')}</div>`;
+    const srcWithDate = srcItems.filter(d => d.deadline);
+    srcWithDate.sort((a,b) => (a.deadline||'').localeCompare(b.deadline||''));
+    srcWithDate.forEach(d => {
+      const dt = new Date(d.deadline + 'T00:00:00');
+      const isBlocked = d.weekBlock;
+      const barCls = `${srcCls[src]} ${d.status==='已完成'?'bar-done':''} ${d.status==='待启动'?'bar-pending':''} ${isBlocked?'bar-blocked':''}`;
+      const ownerShort = (d.owner||'未分配').split(',')[0];
+      html += '<div class="gantt-row">';
+      html += `<div class="gantt-task" title="${d.name}"><span class="task-txt">${d.name}</span><small style="color:#999;flex-shrink:0;">${ownerShort}</small></div>`;
+      months.forEach(m => {
+        const mStart = new Date(m.getFullYear(), m.getMonth(), 1);
+        const mEnd = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+        html += '<div class="gantt-mon">';
+        if (dt >= mStart && dt <= mEnd) {
+          const daysInMon = mEnd.getDate();
+          const dayOfDeadline = dt.getDate();
+          const pct = Math.max((dayOfDeadline / daysInMon) * 80 + 10, 20);
+          const progFill = d.progress || 0;
+          html += `<div class="gantt-bar ${barCls}" style="width:${pct}%" title="${d.name} · 截止：${d.deadline} · 进度：${progFill}%${d.weekBlock?' · 卡点：'+d.weekBlock:''}"><span class="bar-prog" style="width:${progFill}%"></span><span class="bar-label">${d.deadline}</span></div>`;
+        }
+        html += '</div>';
+      });
+      html += '</div>';
+    });
+    const srcNoDate = srcItems.filter(d => !d.deadline);
+    if (srcNoDate.length > 0) {
+      html += '<div class="gantt-row nodate-row" style="color:#888;font-size:10px;">';
+      html += `<div class="gantt-task">📋 待定阶段（${srcNoDate.length}项）</div>`;
+      months.forEach((m,i) => {
+        html += '<div class="gantt-mon">';
+        if (i === 0) {
+          html += '<div class="gantt-nodate">';
+          srcNoDate.forEach((d,j) => {
+            if (j > 0) html += '<span style="color:#ddd;margin:0 2px;">·</span>';
+            const isBlocked = d.weekBlock;
+            html += `<span title="${d.name}${d.weekBlock?' · 卡点：'+d.weekBlock:''}" style="font-size:10px;${isBlocked?'color:#c62828;font-weight:700;':''}"><span class="dot ${dotCls[src]}" style="display:inline-block;"></span> ${d.name}</span>`;
+          });
+          html += '</div>';
+        }
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+  });
+  html += '</div>';
+  document.getElementById('gantt-container').innerHTML = html;
+  populateRoleFilters('leader');
+  populateOwnerFilters('leader');
+}
+
+function updateBadges() {
+  ['gf','my'].forEach(tab=>{
+    const map = {gf:gfData, my:myData};
+    const hasUpdate = map[tab].some(d=>d._dirty && !d._submitted);
+    const badge = document.getElementById(tab+'-updated-badge');
+    if(badge) badge.style.display = hasUpdate?'inline-block':'none';
+  });
+}
+
+function updateSummary() {
+  const all = [...gfData, ...myData];
+  document.getElementById('sc-total').textContent   = all.length;
+  document.getElementById('sc-done').textContent    = all.filter(d=>d.status==='已完成').length;
+  document.getElementById('sc-wip').textContent     = all.filter(d=>d.status==='进行中').length;
+  document.getElementById('sc-pending').textContent = all.filter(d=>d.status==='待启动'||d.status==='').length;
+  document.getElementById('sc-blocked').textContent = all.filter(d=>d.weekBlock).length;
+}
+
+function updateField(tab, id, field, val) {
+  const map = {gf:gfData, my:myData};
+  const item = map[tab].find(d=>d.id===id);
+  if (!item) return;
+  const syncKeys = [];
+  const syncFields = ['status','progress','weekUpdate','weekBlock','owner'];
+  if (syncFields.includes(field) && item._syncKey) syncKeys.push(item._syncKey);
+  item[field] = val;
+  if (field === 'status') {
+    if (val === '已完成') item.progress = 100;
+    else if (val === '待启动') item.progress = 0;
+  }
+  if (field === 'weekUpdate' || field === 'weekBlock') item._dirty = !!val;
+  if (syncKeys.length > 0) {
+    const otherTabs = { gf: ['my'], my: ['gf'] };
+    otherTabs[tab].forEach(targetTab => {
+      const targetData = map[targetTab];
+      targetData.forEach(d => {
+        if (d._syncKey && syncKeys.includes(d._syncKey)) {
+          d[field] = val;
+          if (field === 'status') {
+            if (val === '已完成') d.progress = 100;
+            else if (val === '待启动') d.progress = 0;
+          }
+          if (field === 'weekUpdate' || field === 'weekBlock') d._dirty = !!val;
+        }
+      });
+    });
+  }
+  saveActiveData();
+  updateSummary();
+  if (tab==='gf') renderGF();
+  else if (tab==='my') renderMY();
+  if (activeTab==='leader') renderGantt();
+}
+
+function validateActualDate(tab, id, el) {
+  const val = el.value;
+  updateField(tab, id, 'actualDate', val);
+}
+
+function markSaved() {
+  const ind = document.getElementById('saveIndicator');
+  if (ind) { ind.classList.add('show'); setTimeout(() => ind.classList.remove('show'), 2000); }
+}
+
+// ═══════════════ TABS & FILTERS ═══════════════
+function switchTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const names=['gf','my','leader'];
+    t.classList.toggle('active', names[i]===name);
+  });
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pane-'+name).classList.add('active');
+  if (name==='gf') renderGF();
+  else if (name==='my') renderMY();
+  else if (name==='leader') renderGantt();
+}
+
+function setFilter(tab, dim, el) {
+  const val = el.dataset.val;
+  filters[tab][dim] = val;
+  el.closest('.toolbar, .filter-row').querySelectorAll(`.filter-btn[data-dim="${dim}"]`).forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  if (tab==='gf') renderGF();
+  else if (tab==='my') renderMY();
+  else if (tab==='leader') renderGantt();
+}
+
+function populateOwnerFilters(tab) {
+  const dataMap = { gf: gfData||[], my: myData||[], leader: [...(gfData||[]), ...(myData||[])] };
+  const data = dataMap[tab];
+  if (!data) return;
+  const allOwners = new Set();
+  data.forEach(d => { (d.owner||'').split(/[,，、]/).forEach(o => { const t = o.trim(); if(t) allOwners.add(t); }); });
+  // Also include all known owners from registry
+  (_known.owners||[]).forEach(o => allOwners.add(o));
+  const uniqueOwners = [...allOwners].sort();
+  const selected = filters[tab].owner||[];
+  buildMultiDropdown(`dd-owner-${tab}`, '👤 负责人', uniqueOwners, selected, (vals) => {
+    filters[tab].owner = vals;
+    if (tab==='gf') renderGF();
+    else if (tab==='my') renderMY();
+    else if (tab==='leader') renderGantt();
+  });
+}
+
+function populateRoleFilters(tab) {
+  const dataMap = { gf: gfData||[], my: myData||[], leader: [...(gfData||[]), ...(myData||[])] };
+  const data = dataMap[tab];
+  if (!data) return;
+  const allRoles = new Set();
+  data.forEach(d => { (d.role||'').split(/[,，、/]/).forEach(o => { const t = o.trim(); if(t) allRoles.add(t); }); });
+  // Also include all known roles from registry
+  (_known.roles||[]).forEach(r => allRoles.add(r));
+  const uniqueRoles = [...allRoles].sort();
+  const selected = filters[tab].role||[];
+  buildMultiDropdown(`dd-role-${tab}`, '🏢 角色', uniqueRoles, selected, (vals) => {
+    filters[tab].role = vals;
+    if (tab==='gf') renderGF();
+    else if (tab==='my') renderMY();
+    else if (tab==='leader') renderGantt();
+  });
+}
+
+// ── Dynamic type/module filter buttons (rebuild on every render) ──
+function populateTypeFilters(tab) {
+  const container = document.getElementById('filter-type-' + tab);
+  if (!container) return;
+  // Collect all types from data + known registry
+  const data = tab === 'gf' ? (gfData || []) : [];
+  const allTypes = new Set();
+  data.forEach(d => { if (d.type) allTypes.add(d.type); });
+  (_known.types || []).forEach(t => allTypes.add(t));
+  const uniqueTypes = [...allTypes].sort();
+  // Default types always present
+  const defaults = ['前置准备', '业务宣导&培训', '系统改造', '数据切割', '部署上线'];
+  defaults.forEach(t => allTypes.add(t));
+  const finalTypes = [...allTypes].sort();
+  // Build buttons
+  const currentVal = (filters[tab] && filters[tab].type) ? filters[tab].type : 'all';
+  const btns = finalTypes.map(t => {
+    const on = currentVal === t ? ' on' : '';
+    return `<button class="filter-btn${on}" data-tab="${tab}" data-dim="type" data-val="${t}" onclick="setFilter('${tab}','type',this)">${t}</button>`;
+  }).join('');
+  container.innerHTML = '<span class="filter-label">类型:</span>'
+    + `<button class="filter-btn${currentVal === 'all' ? ' on' : ''}" data-tab="${tab}" data-dim="type" data-val="all" onclick="setFilter('${tab}','type',this)">全部</button>`
+    + btns;
+}
+
+function populateModuleFilters(tab) {
+  const container = document.getElementById('filter-module-' + tab);
+  if (!container) return;
+  // Collect all modules from data + known registry
+  const data = tab === 'my' ? (myData || []) : [];
+  const allModules = new Set();
+  data.forEach(d => { if (d.module) allModules.add(d.module); });
+  (_known.modules || []).forEach(m => allModules.add(m));
+  const finalModules = [...allModules].sort();
+  // Build buttons
+  const currentVal = (filters[tab] && filters[tab].module) ? filters[tab].module : 'all';
+  const btns = finalModules.map(m => {
+    const on = currentVal === m ? ' on' : '';
+    return `<button class="filter-btn${on}" data-tab="${tab}" data-dim="module" data-val="${m}" onclick="setFilter('${tab}','module',this)">${m}</button>`;
+  }).join('');
+  container.innerHTML = '<span class="filter-label">模块:</span>'
+    + `<button class="filter-btn${currentVal === 'all' ? ' on' : ''}" data-tab="${tab}" data-dim="module" data-val="all" onclick="setFilter('${tab}','module',this)">全部</button>`
+    + btns;
+}
+
+// ── Custom Multi-Dropdown Builder ──
+function buildMultiDropdown(containerId, label, options, selected, onChange) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const selectedSet = new Set(selected);
+  const countCls = selected.length > 0 ? 'show' : '';
+  const countText = selected.length > 0 ? selected.length : '';
+  container.innerHTML = `
+    <button class="multi-trigger" id="${containerId}-btn" onclick="toggleMultiDropdown('${containerId}')">${label}<span class="multi-count ${countCls}" id="${containerId}-cnt">${countText}</span></button>
+    <div class="multi-panel" id="${containerId}-panel">
+      ${options.length === 0 ? '<div class="multi-item" style="color:#bbb;cursor:default;">暂无选项</div>' : ''}
+      ${options.map(o => `
+        <label class="multi-item">
+          <input type="checkbox" value="${o}" ${selectedSet.has(o)?'checked':''} onchange="onMultiCheckChange('${containerId}')">
+          <span>${o}</span>
+        </label>
+      `).join('')}
+      ${options.length > 0 ? `
+      <div class="multi-actions">
+        <button onclick="multiSelectAll('${containerId}')">全选</button>
+        <button onclick="multiClearAll('${containerId}')">清除</button>
+      </div>` : ''}
+    </div>`;
+  // Store onChange callback
+  container._onChange = onChange;
+}
+
+function toggleMultiDropdown(containerId) {
+  const container = document.getElementById(containerId);
+  const btn = document.getElementById(containerId+'-btn');
+  const panel = document.getElementById(containerId+'-panel');
+  const isOpen = panel.classList.contains('open');
+  // Close all other panels
+  document.querySelectorAll('.multi-panel.open').forEach(p => p.classList.remove('open'));
+  document.querySelectorAll('.multi-trigger.open').forEach(b => b.classList.remove('open'));
+  if (!isOpen) {
+    panel.classList.add('open');
+    btn.classList.add('open');
+  }
+}
+
+function onMultiCheckChange(containerId) {
+  const container = document.getElementById(containerId);
+  const panel = document.getElementById(containerId+'-panel');
+  const btn = document.getElementById(containerId+'-btn');
+  const cnt = document.getElementById(containerId+'-cnt');
+  const checks = panel.querySelectorAll('input[type=checkbox]:checked');
+  const vals = [...checks].map(c => c.value);
+  cnt.textContent = vals.length > 0 ? vals.length : '';
+  cnt.classList.toggle('show', vals.length > 0);
+  if (container._onChange) container._onChange(vals);
+}
+
+function multiSelectAll(containerId) {
+  const panel = document.getElementById(containerId+'-panel');
+  panel.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = true; });
+  onMultiCheckChange(containerId);
+}
+
+function multiClearAll(containerId) {
+  const panel = document.getElementById(containerId+'-panel');
+  panel.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = false; });
+  onMultiCheckChange(containerId);
+}
+
+// Close dropdowns when clicking outside
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.multi-dropdown')) {
+    document.querySelectorAll('.multi-panel.open').forEach(p => p.classList.remove('open'));
+    document.querySelectorAll('.multi-trigger.open').forEach(b => b.classList.remove('open'));
+  }
+});
+
+// ═══════════════ MODAL ═══════════════
+function openAddModal(tab) {
+  document.getElementById('modal-tab').value=tab;
+  const titles={gf:'新增 GF 合规任务',my:'新增马来专项子任务'};
+  document.getElementById('modalTitle').textContent=titles[tab]||'新增';
+  ['m-name','m-deadline','m-note'].forEach(id=>document.getElementById(id).value='');
+  const roleSel = document.getElementById('m-role');
+  const allRoles = getAllRoles(tab);
+  roleSel.innerHTML = '<option value="">— 选择或新增 —</option>' + allRoles.map(r=>`<option value="${r}">${r}</option>`).join('') + '<option value="__NEW__" style="color:#3949ab;font-weight:600">＋ 新增角色…</option>';
+  roleSel.value = '';
+  const ownerSel = document.getElementById('m-owner');
+  const allOwners = getAllOwners(tab);
+  ownerSel.innerHTML = '<option value="">— 选择或新增 —</option>' + allOwners.map(o=>`<option value="${o}">${o}</option>`).join('') + '<option value="__NEW__" style="color:#3949ab;font-weight:600">＋ 新增负责人…</option>';
+  ownerSel.value = '';
+  // Module: merge fixed + known persistent
+  const fixModules = tab==='gf' ? ['前置准备','业务宣导&培训','系统改造','数据切割','部署上线'] : ['公司场地','主体注册','招聘进度','第三方算薪&挂靠','系统改造','合规&劳工法研究'];
+  const allModules = new Set(fixModules);
+  (tab==='gf'?getKnownTypes():getKnownModules()).forEach(v=>allModules.add(v));
+  const sortedModules = [...allModules].sort();
+  const mo = document.getElementById('m-module');
+  mo.innerHTML = sortedModules.map(c=>`<option value="${c}">${c}</option>`).join('') + '<option value="__NEW__" style="color:#3949ab;font-weight:600">＋ 新增类别…</option>';
+  mo.value = sortedModules[0];
+  mo.onchange = onModalModuleChange;
+  document.getElementById('addModal').classList.add('open');
+}
+function onModalModuleChange() {
+  const sel = document.getElementById('m-module');
+  if (sel.value === '__NEW__') {
+    const v = prompt('请输入新类别名称：');
+    if (v && v.trim()) {
+      const tab = document.getElementById('modal-tab').value;
+      addKnown(tab==='gf'?'types':'modules', v.trim());
+      const fixModules = tab==='gf' ? ['前置准备','业务宣导&培训','系统改造','数据切割','部署上线'] : ['公司场地','主体注册','招聘进度','第三方算薪&挂靠','系统改造','合规&劳工法研究'];
+      const allModules = new Set(fixModules);
+      (tab==='gf'?getKnownTypes():getKnownModules()).forEach(x=>allModules.add(x));
+      const sorted = [...allModules].sort();
+      sel.innerHTML = sorted.map(c=>`<option value="${c}">${c}</option>`).join('') + '<option value="__NEW__" style="color:#3949ab;font-weight:600">＋ 新增类别…</option>';
+      sel.value = v.trim();
+    } else {
+      const tab = document.getElementById('modal-tab').value;
+      const fixModules = tab==='gf' ? ['前置准备','业务宣导&培训','系统改造','数据切割','部署上线'] : ['公司场地','主体注册','招聘进度','第三方算薪&挂靠','系统改造','合规&劳工法研究'];
+      sel.value = fixModules[0];
+    }
+  }
+}
+function closeModal(){ document.getElementById('addModal').classList.remove('open'); }
+function saveNewItem() {
+  const tab = document.getElementById('modal-tab').value;
+  const name = document.getElementById('m-name').value.trim();
+  if(!name){ alert('请填写任务名称'); return; }
+  const newItem = {
+    id: Date.now(),
+    module: document.getElementById('m-module').value||'其他',
+    type: tab==='gf' ? (document.getElementById('m-module').value||'前置准备') : '其他',
+    role: document.getElementById('m-role').value||'',
+    name, owner: document.getElementById('m-owner').value||'',
+    deadline: document.getElementById('m-deadline').value, actualDate: '',
+    priority: document.getElementById('m-priority').value,
+    status: document.getElementById('m-status').value,
+    note: document.getElementById('m-note').value,
+    weekUpdate:'', weekBlock:'', progress:0, _dirty:false, _submitted:false
+  };
+  if (tab==='gf') gfData.push(newItem);
+  else if (tab==='my') myData.push(newItem);
+  saveActiveData();
+  closeModal();
+  updateSummary();
+  if (tab==='gf') renderGF();
+  else if (tab==='my') renderMY();
+}
+window.onclick = e => { if(e.target===document.getElementById('addModal')) closeModal(); if(e.target===document.getElementById('submitModal')) closeSubmitModal(); }
+
+// ═══════════════ SUBMIT ═══════════════
+function submitUpdates(tab) {
+  const map = {gf:gfData, my:myData};
+  const data = map[tab];
+  const tabName = {gf:'GF 合规整改计划', my:'马来 HR 专项'}[tab];
+  const changed = data.filter(d=>d._dirty && !d._submitted);
+  const allFilled = data.filter(d=>(d.weekUpdate||d.weekBlock) && !d._submitted);
+  const items = changed.length > 0 ? changed : allFilled;
+  const weekLabel = fmtWeekLabel(parseWeekKey(activeWeekKey));
+  document.getElementById('submitTitle').textContent = `📤 提交更新 — ${tabName}（${weekLabel}）`;
+  document.getElementById('submitDesc').textContent = `共 ${items.length} 项有内容更新待同步`;
+  document.getElementById('submitterName').value = nameOfSubmitter;
+  if (items.length === 0) {
+    document.getElementById('submitSummary').innerHTML = '<div style="color:#bbb;text-align:center;padding:20px;">✅ 当前 Tab 没有待提交的更新<br>请填写「本周进展」或「本周卡点」后再提交</div>';
+  } else {
+    const now = new Date().toLocaleString('zh-CN');
+    let msg = `📢 HR合规项目跟进 — ${tabName}\n📅 更新周期：${weekLabel}\n📅 提交时间：${now}\n\n`;
+    items.forEach((d,i)=>{
+      msg += `**${i+1}. ${d.name}** [${d.status||'待启动'}]\n`;
+      msg += `   负责人：${d.owner||'未分配'}\n`;
+      if (d.weekUpdate) msg += `   ✅ 进展：${d.weekUpdate}\n`;
+      if (d.weekBlock) msg += `   🚨 卡点：${d.weekBlock}\n`;
+      msg += `\n`;
+    });
+    msg += `---\n👤 提交人：{{填写人}}\n📎 请 @项目统筹人 查收`;
+    document.getElementById('submitSummary').textContent = msg;
+    document.getElementById('submitSummary').dataset.raw = msg;
+  }
+  document.getElementById('submitModal').dataset.tab = tab;
+  document.getElementById('submitBtns1').style.display = 'flex';
+  document.getElementById('submitBtns2').style.display = 'none';
+  document.getElementById('submitModal').classList.add('open');
+}
+
+function closeSubmitModal(){ document.getElementById('submitModal').classList.remove('open'); }
+
+function getSubmitItems(tab) {
+  const map = {gf:gfData, my:myData};
+  const data = map[tab];
+  const changed = data.filter(d=>d._dirty && !d._submitted);
+  const allFilled = data.filter(d=>(d.weekUpdate||d.weekBlock) && !d._submitted);
+  return changed.length > 0 ? changed : allFilled;
+}
+
+function copyAndSubmit() {
+  const tab = document.getElementById('submitModal').dataset.tab;
+  const submitter = document.getElementById('submitterName').value.trim();
+  if (submitter) {
+    nameOfSubmitter = submitter;
+  }
+  const items = getSubmitItems(tab);
+  if (items.length === 0) { showToast('⚠️ 没有待提交的更新'); return; }
+  const rawText = document.getElementById('submitSummary').textContent;
+  const finalText = rawText.replace('{{填写人}}', submitter||'未署名');
+  navigator.clipboard.writeText(finalText).then(()=>{
+    // Switch to confirmation step — hide first buttons, show second
+    document.getElementById('submitBtns1').style.display = 'none';
+    document.getElementById('submitBtns2').style.display = 'flex';
+  }).catch(()=>{ showToast('❌ 复制失败，请手动复制'); });
+}
+
+function confirmSubmit() {
+  const tab = document.getElementById('submitModal').dataset.tab;
+  const submitter = nameOfSubmitter;
+  const items = getSubmitItems(tab);
+  saveCurrentWeekSnapshot();
+  items.forEach(d=>{ d._submitted = true; d._dirty = false; });
+  // Save notification locally
+  const notif = {
+    tab, itemCount: items.length, submitter: submitter||'匿名',
+    time: Date.now(), read: false,
+    summary: (items||[]).map(d=>d.name).join('、')
+  };
+  if (!_notifications) _notifications = [];
+  _notifications.unshift(notif);
+  if (_notifications.length > 50) _notifications = _notifications.slice(0, 50);
+  _cloudSave(); // sync to cloud so creator sees the notification
+  updateNotifBadge();
+  document.getElementById('submitBtns1').style.display = 'flex';
+  document.getElementById('submitBtns2').style.display = 'none';
+  closeSubmitModal();
+  updateSummary();
+  if (tab==='gf') renderGF();
+  else if (tab==='my') renderMY();
+  showToast('✅ 更新成功！已标记为已同步');
+}
+
+function markAllSubmitted() {
+  const tab = document.getElementById('submitModal').dataset.tab;
+  const items = getSubmitItems(tab);
+  items.forEach(d=>{ d._submitted = true; d._dirty = false; });
+  saveActiveData();
+  closeSubmitModal();
+  updateSummary();
+  if (tab==='gf') renderGF();
+  else if (tab==='my') renderMY();
+  showToast('✅ 已标记为已同步');
+}
+
+// ═══════════════ RESET ═══════════════
+function resetAllData() {
+  if (!confirm('⚠️ 确定要重置所有数据吗？\n\n这将清除所有周报快照和编辑记录，恢复到初始模板。\n此操作不可撤销！')) return;
+  _snapshots = {};
+  _known = { types:[], roles:[], owners:[], modules:[] };
+  _notifications = [];
+  _submitterName = '';
+  _lastCloudVer = 0;
+  nameOfSubmitter = '';
+  document.getElementById('submitterName').value = '';
+  const tmpl = getTemplateData();
+  gfData = JSON.parse(JSON.stringify(tmpl.gf));
+  myData = JSON.parse(JSON.stringify(tmpl.my));
+  const curMonday = getCurrentMonday();
+  activeWeekKey = fmtWeekKey(curMonday);
+  saveCurrentWeekSnapshot();
+  updateWeekPicker();
+  updateSummary();
+  filters = { gf:{status:'all',type:'all',role:[],owner:[]}, my:{status:'all',module:'all',role:[],owner:[]}, leader:{status:'all',source:'all',role:[],owner:[]} };
+  document.querySelectorAll('.filter-btn[data-val="all"]').forEach(b=>b.classList.add('on'));
+  reRenderAll();
+  showToast('✅ 数据已重置为初始模板');
+}
+function exportData() {
+  const now = new Date().toLocaleDateString('zh-CN');
+  const weekLabel = fmtWeekLabel(parseWeekKey(activeWeekKey));
+  let csv = `HR合规项目跟进表 | 导出：${now}\n周期：${weekLabel}\n\n=== GF合规整改计划 ===\n任务类型,任务名称,负责人,角色,计划完成,实际完成,状态,本周进展,本周卡点,进度,已同步\n`;
+  gfData.forEach(d=>csv+=`"${d.type}","${d.name}","${d.owner}","${d.role}","${d.deadline}","${d.actualDate||''}","${d.status}","${d.weekUpdate}","${d.weekBlock}","${d.progress}%","${d._submitted?'是':'否'}"\n`);
+  csv += '\n=== 马来HR专项 ===\n专项模块,子项任务,负责人,角色,计划完成,实际完成,状态,本周进展,本周卡点,进度,已同步\n';
+  myData.forEach(d=>csv+=`"${d.module}","${d.name}","${d.owner}","${d.role||''}","${d.deadline}","${d.actualDate||''}","${d.status}","${d.weekUpdate}","${d.weekBlock}","${d.progress}%","${d._submitted?'是':'否'}"\n`);
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `HR合规跟进表_${activeWeekKey}.csv`;
+  a.click();
+}
+
+// ═══════════════ TOAST ═══════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// ═══════════════ DELETE ═══════════════
+let pendingDelete = null;
+function confirmDelete(tab, id, name) {
+  pendingDelete = { tab, id };
+  document.getElementById('delTaskName').textContent = name;
+  document.getElementById('delConfirm').style.display = 'flex';
+}
+function cancelDelete() {
+  pendingDelete = null;
+  document.getElementById('delConfirm').style.display = 'none';
+}
+function doDelete() {
+  if (!pendingDelete) return;
+  const { tab, id } = pendingDelete;
+  const map = { gf: gfData, my: myData };
+  const arr = map[tab];
+  const idx = arr.findIndex(d => d.id === id);
+  if (idx !== -1) arr.splice(idx, 1);
+  saveActiveData();
+  pendingDelete = null;
+  document.getElementById('delConfirm').style.display = 'none';
+  updateSummary();
+  if (tab === 'gf') renderGF();
+  else if (tab === 'my') renderMY();
+  if (activeTab === 'leader') renderGantt();
+  showToast('🗑️ 任务已删除');
+}
+
+// ═══════════════ INIT ═══════════════
+async function bootApp() {
+  // 1. Load from localStorage first (fast)
+  _lsLoad();
+  
+  // 2. Init week system
+  initWeekSystem();
+  
+  // 3. UI init
+  document.getElementById('todayBadge').textContent = new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  document.getElementById('submitterName').value = nameOfSubmitter;
+  document.querySelectorAll('.filter-btn[data-val="all"]').forEach(b=>b.classList.add('on'));
+  
+  // 4. Show collaboration bar
+  document.getElementById('collabBar').style.display = 'flex';
+  document.getElementById('saveIndicator').textContent = '☁️ 云协作';
+  document.getElementById('syncStatus').textContent = '⏳ 连接云端中…';
+  
+  updateNotifBadge();
+  updateSummary();
+  renderGF();
+  
+  // 5. Pull from cloud, then start polling
+  _syncFromCloud().then(() => {
+    if (_cloudOnline) {
+      document.getElementById('saveIndicator').textContent = '☁️ 云协作';
+      document.getElementById('syncStatus').textContent = '☁️ 在线协作中';
+      // Push local changes to cloud if any
+      saveCurrentWeekSnapshot();
+    } else {
+      document.getElementById('saveIndicator').textContent = '⚠️ 离线';
+      document.getElementById('syncStatus').textContent = '📴 云端暂不可达（本地保存中）';
+    }
+  }).catch(() => {
+    document.getElementById('saveIndicator').textContent = '⚠️ 离线';
+    document.getElementById('syncStatus').textContent = '📴 云端暂不可达（本地保存中）';
+  });
+  _startPolling();
+}
+
+function renderCurrentTab() {
+  if (activeTab==='gf') renderGF();
+  else if (activeTab==='my') renderMY();
+  else if (activeTab==='leader') renderGantt();
+}
+
+// ── Notification UI ──
+function updateNotifBadge() {
+  const btn = document.getElementById('notifBtn');
+  const cnt = document.getElementById('notifCount');
+  const unread = (_notifications||[]).filter(n=>!n.read).length;
+  if (unread > 0) {
+    btn.style.display = 'inline-block';
+    cnt.textContent = unread;
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+function toggleNotifPanel() {
+  const panel = document.getElementById('notifPanel');
+  const isOpen = panel.style.display === 'block';
+  panel.style.display = isOpen ? 'none' : 'block';
+  if (!isOpen) renderNotifList();
+}
+
+function renderNotifList() {
+  const list = document.getElementById('notifList');
+  if (!_notifications || _notifications.length === 0) {
+    list.innerHTML = '<div style="color:#999;text-align:center;padding:8px;">暂无提交记录</div>';
+    return;
+  }
+  list.innerHTML = _notifications.slice(0, 30).map(n => {
+    const time = new Date(n.time).toLocaleString('zh-CN');
+    const tabName = {gf:'GF 合规整改', my:'马来 HR'}[n.tab] || n.tab;
+    return `<div style="padding:4px 0;border-bottom:1px solid #f0f0f0;${n.read?'':'font-weight:600;'}">
+      📌 ${time} | <b>${n.submitter}</b> 提交了 <b>${tabName}</b> ${n.itemCount} 项更新 ${n.read?'':'🆕'}
+    </div>`;
+  }).join('');
+}
+
+function markNotifsRead() {
+  (_notifications||[]).forEach(n=>n.read=true);
+  updateNotifBadge();
+  renderNotifList();
+  _cloudSave();
+}
+
+bootApp();
+</script>
+</body>
+</html>
